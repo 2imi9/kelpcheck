@@ -1,0 +1,22 @@
+# Large data and results (on disk and on AICR, not in git)
+data/
+aicr_results/
+studio_upload/
+archive/
+outputs/
+Santa_Barbara_Kelp_Q2_Tiny_*
+*.zip
+
+# The blind labeling chips (the key stays on AICR)
+hand_labels/chips/
+
+# Local drafts, not in git
+*.docx
+~$*
+
+# Tools and caches
+.venv/
+.gstack/
+.pytest_cache/
+__pycache__/
+.DS_Store

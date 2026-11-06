@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelp hand labels</title>
+<style>
+  :root { --bg: #161616; --panel: #222; --text: #e8e8e8; --muted: #9a9a9a; --accent: #ffe600; --line: #333; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px 16px 32px; }
+  h1 { font-size: 16px; margin: 4px 0 10px; }
+  .muted { color: var(--muted); }
+  .rules { margin: 0 0 12px; padding: 8px 12px; background: var(--panel); border-radius: 6px; }
+  .rules p { margin: 3px 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  #where { font-weight: 600; }
+  #status { margin-left: auto; }
+  .view { background: #000; border-radius: 6px; overflow: hidden; }
+  .view img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  .names { display: flex; justify-content: space-between; font-size: 12px; margin: 4px 2px 0; }
+  .zoom { display: none; gap: 12px; justify-content: center; padding: 12px; background: #000; border-radius: 6px; }
+  .zoom div { width: min(420px, 44vw); aspect-ratio: 1 / 1; background-repeat: no-repeat;
+              image-rendering: pixelated; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button { font: inherit; padding: 10px 14px; border-radius: 6px; border: 1px solid #444; background: #2b2b2b;
+           color: var(--text); cursor: pointer; }
+  button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  button:disabled { opacity: .45; cursor: default; }
+  kbd { font: 12px ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid #555; border-radius: 4px;
+        margin-right: 6px; }
+  #note { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kelp hand labels <span class="muted">(prereg_hand_labels_2024.md)</span></h1>
+  <div class="rules">
+    <p>Judge only inside the yellow square (one 30 m cell). Left: true color. Right: color infrared, where floating
+      canopy shows red.</p>
+    <p><b>Kelp</b>: floating canopy covers about a fifth of the square or more.
+      <b>Little kelp</b>: some floating canopy, but clearly less than a fifth.
+      <b>No kelp</b>: no floating canopy.
+      <b>Can't tell</b>: glare, surf, haze, a boat wake, an image seam, or anything else hides the water.</p>
+    <p class="muted">Labels save in this browser as you go and can be changed until you save the file. After saving
+      they are locked.</p>
+  </div>
+
+  <div id="empty" hidden>
+    <p>No chips found. Put the chips from AICR in <code>hand_labels/chips/</code> (with <code>index.js</code>) and
+      reload.</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="bar">
+      <span id="where"></span>
+      <button id="prev" title="Previous chip"><kbd>&larr;</kbd>Back</button>
+      <button id="next" title="Next chip"><kbd>&rarr;</kbd>Next</button>
+      <button id="jump">First without a label</button>
+      <button id="zoomBtn"><kbd>Z</kbd>Zoom</button>
+      <span id="status" class="muted"></span>
+    </div>
+    <div class="view" id="full">
+      <img id="chip" alt="NAIP chip">
+    </div>
+    <div class="zoom" id="zoom"><div id="zRgb"></div><div id="zCir"></div></div>
+    <div class="names muted"><span>True color, 300 m</span><span>Color infrared, 300 m</span></div>
+    <div class="buttons" id="labels">
+      <button data-v="kelp"><kbd>1</kbd>Kelp</button>
+      <button data-v="little"><kbd>2</kbd>Little kelp</button>
+      <button data-v="none"><kbd>3</kbd>No kelp</button>
+      <button data-v="cant"><kbd>4</kbd>Can't tell</button>
+    </div>
+    <div class="bar">
+      <button id="save" disabled>Save labels (CSV)</button>
+      <span id="note" class="muted"></span>
+    </div>
+  </div>
+</main>
+
+<script src="chips/index.js"></script>
+<script>
+(function () {
+  "use strict";
+  var CHIPS = window.CHIPS || [], SET = window.SET || "none";
+  var PX = 500, GAP = 12, SHOWN = 200;          // chip panel size, gap between panels, zoom shows 200 px (120 m)
+  var NAMES = { kelp: "Kelp", little: "Little kelp", none: "No kelp", cant: "Can't tell" };
+  var KEYS = { "1": "kelp", "2": "little", "3": "none", "4": "cant" };
+  var store = "kelp-hand-labels:" + SET;
+  var state = { i: 0, labels: {}, locked: false, zoom: false };
+
+  if (!CHIPS.length) { document.getElementById("empty").hidden = false; return; }
+  document.getElementById("app").hidden = false;
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(store) || "null");
+    if (saved && saved.labels) { state.labels = saved.labels; state.locked = !!saved.locked; state.i = saved.i || 0; }
+  } catch (e) { /* storage unavailable: labels live only in this tab */ }
+
+  function persist() {
+    try { localStorage.setItem(store, JSON.stringify({ labels: state.labels, locked: state.locked, i: state.i })); }
+    catch (e) { note("This browser is not keeping labels between visits: save the file before closing the tab."); }
+  }
+  function note(t) { document.getElementById("note").textContent = t; }
+  function count() { return CHIPS.filter(function (id) { return state.labels[id]; }).length; }
+
+  function render() {
+    var id = CHIPS[state.i], src = "chips/" + id + ".png", lab = state.labels[id];
+    document.getElementById("chip").src = src;
+    document.getElementById("where").textContent = id + "  ·  " + (state.i + 1) + " of " + CHIPS.length;
+    document.getElementById("status").textContent = count() + " labeled" +
+      (lab ? "  ·  this chip: " + NAMES[lab.label] : "") + (state.locked ? "  ·  locked" : "");
+    Array.prototype.forEach.call(document.querySelectorAll("#labels button"), function (b) {
+      b.classList.toggle("on", !!lab && lab.label === b.dataset.v);
+      b.disabled = state.locked;
+    });
+    document.getElementById("prev").disabled = state.i === 0;
+    document.getElementById("next").disabled = state.i === CHIPS.length - 1;
+    var sv = document.getElementById("save");
+    sv.disabled = !state.locked && count() < CHIPS.length;
+    sv.textContent = state.locked ? "Download the saved labels again" : "Save labels (CSV)";
+    document.getElementById("full").style.display = state.zoom ? "none" : "block";
+    document.getElementById("zoom").style.display = state.zoom ? "flex" : "none";
+    if (state.zoom) {
+      [["zRgb", PX / 2], ["zCir", PX + GAP + PX / 2]].forEach(function (p) {
+        var d = document.getElementById(p[0]), w = d.clientWidth, s = w / SHOWN;
+        d.style.backgroundImage = "url('" + src + "')";
+        d.style.backgroundSize = ((2 * PX + GAP) * s) + "px " + (PX * s) + "px";
+        d.style.backgroundPosition = (w / 2 - p[1] * s) + "px " + (w / 2 - (PX / 2) * s) + "px";
+      });
+    }
+    if (state.i + 1 < CHIPS.length) { new Image().src = "chips/" + CHIPS[state.i + 1] + ".png"; }
+  }
+
+  function go(i) { state.i = Math.max(0, Math.min(CHIPS.length - 1, i)); persist(); render(); }
+  function setLabel(v) {
+    if (state.locked) { return; }
+    state.labels[CHIPS[state.i]] = { label: v, t: new Date().toISOString() };
+    persist();
+    if (state.i < CHIPS.length - 1) { go(state.i + 1); } else { render(); }
+    if (count() === CHIPS.length) { note("Every chip has a label. Check any you want, then save the file."); }
+  }
+
+  function save() {   // once locked, this writes the same locked labels again (in case the first download failed)
+    if (count() < CHIPS.length) { return; }
+    var lines = ["id,label,labeled_at"].concat(CHIPS.map(function (id) {
+      return id + "," + state.labels[id].label + "," + state.labels[id].t;
+    }));
+    var blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "labels_" + SET + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    state.locked = true; persist(); render();
+    note("Saved as labels_" + SET + ".csv. Move it into hand_labels/. Labels are now locked; if no file appeared, " +
+         "download it again.");
+  }
+
+  document.getElementById("labels").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (b) { b.blur(); setLabel(b.dataset.v); }
+  });
+  document.getElementById("prev").onclick = function () { go(state.i - 1); };
+  document.getElementById("next").onclick = function () { go(state.i + 1); };
+  document.getElementById("jump").onclick = function () {
+    var j = CHIPS.findIndex(function (id) { return !state.labels[id]; }); go(j < 0 ? state.i : j);
+  };
+  document.getElementById("zoomBtn").onclick = function () { state.zoom = !state.zoom; render(); };
+  document.getElementById("save").onclick = save;
+  document.addEventListener("keydown", function (e) {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) { return; }   // a held key labels one chip only
+    if (KEYS[e.key]) { setLabel(KEYS[e.key]); }
+    else if (e.key === "ArrowLeft") { go(state.i - 1); }
+    else if (e.key === "ArrowRight") { go(state.i + 1); }
+    else if (e.key === "z" || e.key === "Z") { state.zoom = !state.zoom; render(); }
+  });
+  window.addEventListener("resize", function () { if (state.zoom) { render(); } });
+  render();
+})();
+</script>
+</body>
+</html>

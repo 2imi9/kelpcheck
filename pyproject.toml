@@ -1,0 +1,35 @@
+[project]
+name = "kelp-thesis"
+version = "0.1.0"
+description = "Kelp canopy mapping with OlmoEarth in the Santa Barbara Channel"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+    "xarray",
+    "h5netcdf",
+    "h5py",
+    "scipy",
+    "shapely",
+    "pyproj",
+    "matplotlib",
+    "geopandas",
+    "pyogrio",
+]
+
+[project.optional-dependencies]
+# Needed later: reprojecting Studio rasters, and the logistic head on exported embeddings.
+raster = ["rasterio", "olmoearth-inferencex[geo]>=1.20"]
+ml = ["scikit-learn"]
+# Figures for the brainstorm document (scripts/19): SciencePlots styles; AUC from scikit-learn (the ml extra).
+figures = ["scienceplots==2.2.2"]
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26.0",
+    "pytest",
+    "pyyaml>=6.0.3",
+]
+
+[tool.uv]
+package = false
