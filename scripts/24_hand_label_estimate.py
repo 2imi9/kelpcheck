@@ -1,9 +1,9 @@
-"""Hand-label check, step 3 (prereg_hand_labels_2024.md with amendments 1 and 2): join the saved labels to the key and
+"""Hand-label check, step 3 (prereg_hand_labels_2024.md with amendments 1 to 3): join the saved labels to the key and
 compute the measures.
 
 Input:  <dir>/key/key.csv, pairs.csv, pairs.json, olmoearth_2024Q2.tif, kelpwatch_2024Q2.tif   from script 23
         <dir>/blind/index.js, H001.png ...                                                     the chips as labeled
-        hand_labels/labels_<set>.csv                            the checked labels hand_labels/label.html saved
+        hand_labels/labels_<set>.csv                            the labels hand_labels/label.html saved
         data/processed/predictions/ts_base_<i>_2024Q2_cells.csv         to check the key's two maps against
 Output: <dir>/estimate/pairs_labeled.csv, pairs_labeled.json    pairs.csv with reference_class filled, and its design
         <dir>/estimate/pairs_labeled_estimate.json              oe-inferencex estimate: the main measure and decision
@@ -12,11 +12,12 @@ Output: <dir>/estimate/pairs_labeled.csv, pairs_labeled.json    pairs.csv with r
     python scripts/24_hand_label_estimate.py --dir <dir> --labels hand_labels/labels_<set>.csv
 
 The labels are read as the protocol fixes them: Kelp as kelp (1), No kelp as no kelp (0), Little kelp and Can't tell
-as ?. Under amendment 2 a chip's class follows from its canopy pixels C and white pixels W over the visible pixels
-V = 2500 - W (Can't tell if V is under 1250, Kelp if C is at least 20% of V, No kelp if under 1%, Little kelp in
-between), unless the labeler marked it Can't tell; this script checks that it does. Map a is OlmoEarth (kelp where at
-least 3 of the 5 base local runs call kelp), map b Kelpwatch's 2024 Q2 label. Only the main measure carries a decision;
-the rest is reported as it comes out.
+as ?. Under amendments 2 and 3 a chip's class follows from its canopy pixels C and white pixels W over the visible
+pixels V = 2500 - W (Can't tell if V is under 1250, Kelp if C is at least 20% of V, No kelp if under 1%, Little kelp in
+between), unless the labeler marked it Can't tell; this script checks that it does. Under amendment 3 the canopy starts
+from the colors the labeler picked, saved with the labels. Map a is OlmoEarth (kelp where at least 3 of the 5 base local
+runs call kelp), map b Kelpwatch's 2024 Q2 label. Only the main measure carries a decision; the rest is reported as it
+comes out.
 """
 
 import argparse
@@ -46,8 +47,9 @@ from oe_inferencex import estimate as est
 
 CELL = 30.0
 CELL_PX = 2500  # the cell's NAIP pixels
-COLS = ["id", "label", "kelp_px", "white_px", "threshold", "auto_threshold", "water_level", "kelp_level", "kelp_from",
-        "suggested_px", "changed_px", "labeled_at", "mask", "white_mask"]
+COLS = ["id", "label", "kelp_px", "white_px", "picks", "tolerance", "color_px", "changed_px", "labeled_at", "mask",
+        "white_mask"]
+TOL = (4, 120)  # amendment 3: the tolerance's range
 REF = {"kelp": "1", "none": "0", "little": "?", "cant": "?"}
 DECISION = {"a": "OlmoEarth closer to NAIP", "b": "Kelpwatch closer to NAIP", None: "no clear difference"}
 DECOY_MIN = 0.8
@@ -63,9 +65,20 @@ def pct(r):
     return f"{100 * r['low']:.0f} to {100 * r['high']:.0f}%"
 
 
-def class_of(c, w):  # amendment 2: the class canopy pixels c and white pixels w give, as label.html computes it
+def class_of(c, w):  # amendments 2 and 3: the class canopy pixels c and white pixels w give, as label.html computes it
     v = CELL_PX - w
     return "cant" if 2 * v < CELL_PX else "kelp" if 5 * c >= v else "none" if 100 * c < v else "little"
+
+
+def picks_of(s):  # amendment 3: the picked colors, "r g b n|r g b n|..." (each 0 to 255), "" when none was picked
+    if s == "":
+        return []
+    out = []
+    for p in s.split("|"):
+        v = p.split(" ")
+        assert len(v) == 4 and all(x.isdigit() and int(x) <= 255 for x in v), f"a picked color is not 4 values: {p!r}"
+        out.append(tuple(int(x) for x in v))
+    return out
 
 
 if __name__ == "__main__":
@@ -91,23 +104,20 @@ if __name__ == "__main__":
         assert (lab[c].str.len() == CELL_PX).all() and lab[c].str.fullmatch("[01]+").all(), f"a {c} is not 0/1 x {CELL_PX}"
     assert not any(x == "1" and y == "1" for a, b in zip(lab["mask"], lab["white_mask"]) for x, y in zip(a, b)), \
         "a canopy pixel is also white"
-    for c in ("kelp_px", "white_px", "auto_threshold", "water_level"):
+    for c in ("kelp_px", "white_px", "tolerance", "color_px", "changed_px"):
         lab[c] = lab[c].astype(int)
     assert (lab.kelp_px == lab["mask"].str.count("1")).all(), "a canopy pixel count differs from its mask"
     assert (lab.white_px == lab["white_mask"].str.count("1")).all(), "a white pixel count differs from its mask"
     auto = [class_of(c, w) for c, w in zip(lab.kelp_px, lab.white_px)]  # the labeler may also mark any chip Can't tell
     assert all(lb == "cant" if a == "cant" else lb in (a, "cant") for a, lb in zip(auto, lab.label)), \
         "a class differs from its pixels"
-    assert lab.kelp_from.isin(["chip", "all", "none"]).all() and ((lab.kelp_level == "") == (lab.kelp_from == "none")).all()
-    sug = lab.threshold != ""  # the automatic marking's fields: all three, or none for a chip that never had one
-    assert ((lab.suggested_px != "") == sug).all() and ((lab.changed_px != "") == sug).all(), "suggestion fields"
-    for c in ("threshold", "suggested_px", "changed_px", "kelp_level"):
-        lab[c] = pd.to_numeric(lab[c].where(lab[c] != ""), errors="raise")
-    s = lab[sug]
-    assert s.threshold.between(-100, 200).all() and s.suggested_px.between(0, CELL_PX).all() \
-        and s.changed_px.between(0, CELL_PX).all() and (s.suggested_px % 1 == 0).all() \
-        and (s.changed_px % 1 == 0).all(), "a suggestion field is out of range"
-    assert ((s.kelp_px - s.suggested_px).abs() <= s.changed_px).all(), "fewer pixels changed than the counts differ by"
+    lab["n_picks"] = [len(picks_of(s)) for s in lab.picks]
+    assert lab.tolerance.between(*TOL).all(), "a tolerance is out of range"
+    assert lab.color_px.between(0, CELL_PX).all() and (lab.color_px <= CELL_PX - lab.white_px).all(), \
+        "the color marking counts more pixels than are visible"
+    assert ((lab.n_picks > 0) | (lab.color_px == 0)).all(), "a chip with no picked color has a color marking"
+    assert lab.changed_px.between(0, CELL_PX).all() and ((lab.kelp_px - lab.color_px).abs() <= lab.changed_px).all(), \
+        "fewer pixels changed by hand than the counts differ by"
     k = pd.read_csv(key / "key.csv").merge(lab, on="id", how="left", validate="one_to_one")
     assert sorted(k.id) == sorted(ids) and (k.label != "").all() and k.label.notna().all()
 
@@ -216,38 +226,40 @@ if __name__ == "__main__":
     print(f"Decoys: a clear label matches both maps on {match} of {len(dc)} ({100 * share:.0f}%)"
           + (f"; below {DECOY_MIN:.0%}, so the NAIP snapshot may not stand for the quarter" if decoys["flagged"] else ""))
 
-    # Amendments 1 and 2, with no decision, by stratum: the white share of the cells; on the chips that are not Can't
-    # tell, the canopy share of the visible pixels; and on those with an automatic marking, how many pixels the
-    # labeler changed and how often the marking alone would have given another class.
+    # Amendments 1 to 3, with no decision, by stratum: the white share of the cells; how many chips have a picked
+    # color; and on the chips that are not Can't tell, the canopy share of the visible pixels, the pixels the labeler
+    # changed by hand, and how often the color marking alone would have given another class.
     k["part"] = np.where(k.stratum != "disagree", k.stratum,
                          np.where(k.olmoearth == 1, "OlmoEarth kelp, Kelpwatch none", "Kelpwatch kelp, OlmoEarth none"))
-    painting = {}
+    marking = {}
     for p, g in k.groupby("part", sort=True):
         gp = g[g.label != "cant"]  # every one has at least half its cell visible
-        gs = gp[gp.threshold.notna()]
         sh = gp.kelp_px / (CELL_PX - gp.white_px)
-        other = int(sum(class_of(int(c), int(w)) != lb for c, w, lb in zip(gs.suggested_px, gs.white_px, gs.label)))
-        painting[p] = {"chips": int(len(g)), "not_cant": int(len(gp)),
-                       "white_share_mean": float((g.white_px / CELL_PX).mean()),
-                       "canopy_share_mean": float(sh.mean()) if len(gp) else None,
-                       "canopy_share_quartiles": [float(v) for v in sh.quantile([0.25, 0.5, 0.75])] if len(gp) else None,
-                       "marked_automatically": int(len(gs)),
-                       "changed_px_mean": float(gs.changed_px.mean()) if len(gs) else None,
-                       "changed_px_median": float(gs.changed_px.median()) if len(gs) else None,
-                       "marking_alone_gives_another_class": other}
-        print(f"{p}: white share mean {(g.white_px / CELL_PX).mean():.0%}; {len(gp)} of {len(g)} chips not Can't tell"
-              + (f", canopy share of the visible median {sh.median():.0%}" if len(gp) else "")
-              + (f"; marked automatically {len(gs)}, pixels changed median {gs.changed_px.median():.0f}, the marking "
-                 f"alone gives another class on {other}" if len(gs) else ""))
+        other = int(sum(class_of(int(c), int(w)) != lb for c, w, lb in zip(gp.color_px, gp.white_px, gp.label)))
+        picked = int((g.n_picks > 0).sum())
+        marking[p] = {"chips": int(len(g)), "not_cant": int(len(gp)), "with_picks": picked,
+                      "white_share_mean": float((g.white_px / CELL_PX).mean()),
+                      "canopy_share_mean": float(sh.mean()) if len(gp) else None,
+                      "canopy_share_quartiles": [float(v) for v in sh.quantile([0.25, 0.5, 0.75])] if len(gp) else None,
+                      "changed_px_mean": float(gp.changed_px.mean()) if len(gp) else None,
+                      "changed_px_median": float(gp.changed_px.median()) if len(gp) else None,
+                      "color_marking_alone_gives_another_class": other}
+        line = (f"{p}: white share mean {(g.white_px / CELL_PX).mean():.0%}; {picked} of {len(g)} chips with a picked "
+                f"color; {len(gp)} not Can't tell")
+        if len(gp):
+            line += (f", canopy share of the visible median {sh.median():.0%}, pixels changed by hand median "
+                     f"{gp.changed_px.median():.0f}, the color marking alone gives another class on {other}")
+        print(line)
 
     summary = {"protocol_sha256": sha256(ROOT / "prereg_hand_labels_2024.md"),
                "amendment1_sha256": sha256(ROOT / "prereg_hand_labels_2024_amendment1.md"),
-               "amendment2_sha256": sha256(ROOT / "prereg_hand_labels_2024_amendment2.md"), "labels": labels.name,
+               "amendment2_sha256": sha256(ROOT / "prereg_hand_labels_2024_amendment2.md"),
+               "amendment3_sha256": sha256(ROOT / "prereg_hand_labels_2024_amendment3.md"), "labels": labels.name,
                "labels_sha256": sha256(labels), "key_sha256": sha256(key / "key.csv"), "chip_set": chip_set,
                "olmoearth_inferencex": ver, "sample_drawn_with": drawn,
                "labeled_from": lab.labeled_at.min(), "labeled_to": lab.labeled_at.max(),
                "main": {q: main[q] for q in KEEP}, "decision": DECISION[main["verdict"]], "by_part": by_part,
-               "base_runs": base, "label_counts": counts, "decoys": decoys, "painting": painting}
+               "base_runs": base, "label_counts": counts, "decoys": decoys, "marking": marking}
     (out / "results.json").write_text(json.dumps(summary, indent=1, default=lambda o: o.item() if hasattr(o, "item")
                                                  else str(o)) + "\n")
     print(f"wrote {out}")

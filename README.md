@@ -12,12 +12,17 @@ Channel, then tested on two coasts it never trained on.
 | Question | Answer so far |
 |---|---|
 | Q1: does it beat a simple index (KD, NDVI)? | Not shown |
+| SKeMa check: does it beat a kelp model trained elsewhere? | Middle coast: yes. Far coast: no clear difference (exploratory) |
 | Q2a: does low confidence mean an error? | Yes (AUC 0.93 to 0.99) |
 | Q2b: should a checker start with the least confident cells? | Yes. Better than NDVI in a preregistered test; no clear difference from KD |
 | Q2c: do labels from a new coast help more? | No detectable effect |
+| NAIP check: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | No clear difference (preregistered). OlmoEarth right on 42 of 100, Kelpwatch on 31, 27 little kelp |
 | Q3: does warm water track canopy loss? | Early look only |
 
-Every "error" here is a disagreement with Kelpwatch. A blind check on aerial imagery (NAIP 2024) is under way.
+Every "error" here is a disagreement with Kelpwatch. In a blind check of 100 of these disagreements on aerial imagery
+(NAIP 2024), neither map was clearly closer. But where only OlmoEarth calls kelp, NAIP shows kelp on 41 of the 78
+labeled cells and none on 11. On these disagreements, a run's own confidence says little about which of its calls NAIP
+supports (AUC 0.50 to 0.62; exploratory) ([hand labels](docs/hand_labels.md)).
 
 ![Share of errors found as cells are checked, least confident first](docs/figures/confidence.png)
 
@@ -36,7 +41,7 @@ In 2026, a low-kelp year in Kelpwatch, every run calls about 1.5 times Kelpwatch
 | Folder | What |
 |---|---|
 | `kelp/` | Shared code |
-| `scripts/` | Steps 01 to 24 |
+| `scripts/` | Steps 01 to 26 |
 | `cluster/` | AICR setup and Slurm jobs |
 | `tests/` | Tests |
 | `hand_labels/` | Page for the NAIP check |
@@ -49,11 +54,20 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
 
 ## Still to do
 
-1. Finish the blind NAIP check, then run AICR job 3.
-2. Decide whether to extend past 2024.
-3. More independent checks: SBC LTER diver counts, Planet Dove maps.
-4. Q3 proper: remove the seasonal cycle, test lags against SST.
-5. After job 3: reorganize the code into a package.
+1. Decide whether to extend past 2024.
+2. More independent checks: SBC LTER diver counts, Planet Dove maps.
+3. Q3 proper: remove the seasonal cycle, test lags against SST.
+4. Reorganize the code into a package.
+5. Done (exploratory; AICR job 1743757): [SKeMa](https://huggingface.co/m5ghanba/SKeMa), a Sentinel-2 kelp model
+   trained in British Columbia, run as released on the scenes each window read. With a cutoff tuned on the west coast
+   its F1 against Kelpwatch is 0.878 on the middle coast and 0.767 on the far coast (base local runs: 0.942 to 0.955
+   and 0.775 to 0.846). Plan in `exploratory_skema_2024.md`, results in [Q1 and Q2b](docs/q1_q2b.md).
+6. Exploratory (noted before the NAIP key was read): compare each hand label with its chip's own water and canopy
+   colors (near-infrared minus red, which glint cancels), reported only and never used to change a label; and reuse
+   the hand labels, rotated and mirrored, as training data only, with a new blind set for testing.
+7. Done (exploratory, noted before the NAIP key was read; AICR job 1734047): does OlmoEarth's confidence pick out the
+   labeled disagreements NAIP says it got wrong? Little: AUC 0.50 to 0.62 per run, 0.50 to 0.72 where only OlmoEarth
+   calls kelp. Details in `exploratory_naip_confidence_2024.md` and [hand labels](docs/hand_labels.md).
 
 <details>
 <summary>Frozen files and their SHA-256</summary>
@@ -66,8 +80,11 @@ Each was recorded here before the data it governs was read.
 | `prereg_hand_labels_2024.md` | 2026-11-06 | `e0550b0fb433f775ac2a8731aa7b788ed816a4ff116064d3f7d5d54ce85e0490` |
 | `prereg_hand_labels_2024_amendment1.md` | 2026-11-06 | `8581d88f7178c759698e6dd0fca196e014f311fbf62d5083a6e4741e478f760c` |
 | `prereg_hand_labels_2024_amendment2.md` | 2026-11-06 | `7c77fe90f581f7fdc5f277c7bf4bf1102bba81478ea85e1736796ee45b40b8e5` |
+| `prereg_hand_labels_2024_amendment3.md` | 2026-11-09 | `5affc5b50cb3ff87e410946c4a049f2626e8686df3a70381c3a7ef037684a5b3` |
 | hand-label `key.csv` (on AICR only, job 1682812) | 2026-11-06 | `b19a27b7663976cac1ffd004a0a3dd32fb1e1a3880798fcf4941895845b14e94` |
-| `hand_labels/labels_830c1342a72bfe59.csv` | | not yet |
+| `hand_labels/labels_830c1342a72bfe59.csv` | 2026-11-09 | `b02811706e26981aef67696eee4adaa104c689b0fa760a5c7d3568a5206f3d8f` |
+| `exploratory_naip_confidence_2024.md` (item 7, exploratory) | 2026-11-09 | `05abb40338c23f17261b98b2ce8a40cfbf25bf922bed5dd5ccd7331eda245994` |
+| `exploratory_skema_2024.md` (item 5, exploratory) | 2026-11-10 | `ab53e3ddf99ba5c415002b6aabaed8160d09ece12c36c652a472d920e9e30496` |
 
 Details of each step, including what the amendments change and why, are in [docs/](docs/).
 

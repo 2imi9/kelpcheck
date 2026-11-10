@@ -104,3 +104,73 @@ Exploratory, not part of the preregistration: script 20's Q1 F1 test for these y
 +0.427 on the four coast-years. Runs minus KD: -0.071 to +0.037, with KD ahead on the middle coast in 2025 (-0.011,
 95% -0.030 to -0.004). Far 2026 has so few errors that SciPy warned it could not compute some of scripts 20 and 21's
 BCa intervals there; the main measure's percentile interval is not affected.
+
+## Exploratory: SKeMa, a kelp model trained in British Columbia (README item 5, AICR job 1743757, 2026-11-10)
+
+The plan is `exploratory_skema_2024.md` (SHA-256 `ab53e3dd…0496`), frozen before the job ran; no number here carries a
+decision. Code: `cluster/skema_inputs.py`, `cluster/skema_predict.py` and `scripts/26_skema_compare.py`, via
+`cluster/slurm/28_skema.sbatch` (CPU, 16 min 30 s). The log and outputs are in `aicr_results/2026-11-10_skema/`; the
+band files stayed on scratch. SKeMa v0.4.0 (Sentinel-2-only model; Ghanbari et al. 2026, doi:10.3390/rs18203604;
+weights doi:10.57967/hf/6790) ran as released on the ten Sentinel-2 scenes the predict_2024 windows read. Its P(kelp)
+was read through a wrapper, since SKeMa's own tool writes only the 0.5 map. Contains modified Copernicus Sentinel data
+(2024).
+
+Checks that passed: every hash; the new reads are within 1 DN of the stored bands on every pixel of the 290 window
+periods that read their own tile; P > 0.5 equals SKeMa's own map on all ten scenes, so its British Columbia masks
+changed nothing; every sea-polygon pixel has a value; script 08's alignment check stays within 0.02 F1. Script 08 was
+pinned to AICR's own copy, the one that scored the base runs; the Mac's copy differs from it in one docstring and one
+printed message.
+
+SKeMa's map is the mean P over the three periods. Cells are Q1's (4,928 middle, 5,476 far). The cutoff is a cell mean
+P of 0.259, the value with the best F1 on the west coast's train cells (F1 0.805 there).
+
+| 2024, plain-mean map | Middle | Far | Far without the 14 orbit-27 windows |
+|---|---|---|---|
+| Base local runs, own call (5 seeds), F1 | 0.942 to 0.955 | 0.775 to 0.846 | 0.774 to 0.856 |
+| SKeMa, training-coast cutoff (main row), F1 | 0.878 (precision 0.85, recall 0.90) | 0.767 (0.65, 0.93) | 0.925 (0.93, 0.93) |
+| Base runs' mean F1 minus SKeMa's (95%) | +0.071 (+0.041 to +0.138) | +0.051 (-0.097 to +0.332) | -0.101 (-0.171 to -0.008) |
+| SKeMa, as released (kelp_frac >= 0.5), F1 | 0.046 | 0.104 | 0 (no cell called) |
+| SKeMa, footprint (kelp_frac >= 0.2), F1 | 0.052 | 0.095 | 0 (no cell called) |
+| SKeMa, best cutoff (upper limit), F1 | 0.886 | 0.787 | |
+| Average precision: base runs / SKeMa | 0.993 to 0.995 / 0.875 | 0.927 to 0.943 / 0.664 | 0.935 to 0.958 / 0.978 |
+
+The second map, fixed in advance, averages only the periods Sentinel-2's scene classification does not mark as cloud:
+
+| 2024, cloud-skipping map | Middle | Far |
+|---|---|---|
+| SKeMa, training-coast cutoff, F1 | 0.873 (0.80, 0.96) | 0.715 (0.56, 1.00) |
+| Base runs' mean F1 minus SKeMa's (95%) | +0.076 (+0.049 to +0.191) | +0.102 (-0.013 to +0.332) |
+| SKeMa, as released, F1 | 0.811 | 0.853 |
+| SKeMa, footprint, F1 | 0.804 | 0.768 |
+| SKeMa, average precision | 0.872 | 0.966 |
+
+Clouds and dates. The share of the windows' pixels marked cloud shadow, cloud or cirrus is under 1% on six scenes
+(both 10 April scenes, the three orbit-27 scenes and T10SGD of 25 May), 25% on T10SGD of 19 June, 49% on T11SKU of
+25 May, 85% on T11SKU of 29 June and 100% on T11SKU of 19 June. SKeMa mapped 25,620 and 25,219 kelp pixels on the two
+10 April scenes and at most 4,501 on any later orbit-70 scene (none on T11SKU of 19 and 29 June). So on most of the
+coast its kelp comes from one date, the three-period mean is about a third of that date's P, and the 0.5 rule on the
+mean calls almost nothing. The training-coast cutoff of 0.259 is close to "kelp on one date".
+
+Orbit-27 windows (a look after the job, not in the plan): 109 of SKeMa's 127 false kelp cells on the far coast (main
+row) lie in the 14 easternmost windows, spread along them and not only next to the swath edge. All three dates are
+clear there, so the same cutoff asks for less evidence per date.
+
+NAIP cells, counts only, by the main row's rule. These cells were drawn where OlmoEarth and Kelpwatch disagree, so
+they do not measure SKeMa's accuracy.
+- The 100 disagreements: SKeMa calls kelp on 51. It sides with Kelpwatch on 61 and with OlmoEarth on 39. It matches
+  NAIP on 47 of the 73 clear labels (OlmoEarth 42, Kelpwatch 31), 47% to 74% of the 100 with Little kelp counted wrong,
+  then right.
+- Only OlmoEarth calls kelp (78): SKeMa calls kelp on 34 and matches 31 of the 52 clear labels. Only Kelpwatch calls
+  kelp (22): kelp on 17, matching 16 of 21.
+- Decoys: where both maps say kelp, SKeMa calls kelp on 22 of 25 (21 of the 24 clear labels right); where both say
+  none, on 0 of 25 (all 18 clear labels right).
+- By the footprint rule on the plain-mean map SKeMa calls kelp on 10 of the 100 and 2 of the 25 kelp decoys, for the
+  reason given under "Clouds and dates".
+
+Reading: by the main row, the base local runs agree with Kelpwatch better than SKeMa on the middle coast (the interval
+is above 0). On the far coast there is no clear difference, and without the 14 orbit-27 windows SKeMa is higher (the
+interval is below 0). SKeMa was trained on British Columbia scenes and never on Kelpwatch; only its cutoff was tuned
+here. Used with its own 0.5 rule on the three-period mean it calls almost nothing, which reflects this project's
+averaging, not a single clear scene: on the far coast the cloud-skipping map, which there is mostly the 10 April scene,
+gives F1 0.853 as released and average precision 0.966, against 0.775 to 0.846 and 0.927 to 0.943 for the base runs.
+Kelpwatch is the reference, not the truth; the cutoff is held fixed across resamples; one quarter of one year.
