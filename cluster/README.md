@@ -43,6 +43,13 @@ scratch). `/scratch/qi_zim_neu/kelp_thesis` holds `stage/` (the transfer), `inpu
 `~/kelp_thesis/slurm/<job>-<id>.out`. A file 00_setup replaces in the home tree is kept as `<name>.pre-<jobid>`.
 Scratch purges files untouched for 30 days: copy results back within the month.
 
+Copies made on 2026-11-12, before the first purge could reach the October files:
+- On AICR, `~/kelp_scratch_backup_2026-11-12/` (17 GB; `slurm/29_backup_scratch.sbatch`, job 1756749): everything under
+  the scratch folder except `uv-cache`, the venvs, `hf`, `tmp` and `stage`. Each folder's file count and total bytes
+  matched scratch. To use a copy after a purge, copy it back to the same place on scratch.
+- On the Mac, `aicr_results/2026-11-12_scratch_backup/` (7.3 GB, not in git): `runs/` and `results/`, with the same
+  file counts and bytes as on AICR.
+
 ## Steps, each needing the owner's go-ahead
 
 One ssh connection per stage, and it runs only `sbatch`. Every dependent job has `--kill-on-invalid-dep=yes`, so a
