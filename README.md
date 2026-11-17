@@ -68,6 +68,12 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
 7. Done (exploratory, noted before the NAIP key was read; AICR job 1734047): does OlmoEarth's confidence pick out the
    labeled disagreements NAIP says it got wrong? Little: AUC 0.50 to 0.62 per run, 0.50 to 0.72 where only OlmoEarth
    calls kelp. Details in `exploratory_naip_confidence_2024.md` and [hand labels](docs/hand_labels.md).
+8. Next semester: add Landsat 8/9 as an input. OlmoEarth was pretrained on Landsat too, and Ai2's Skylight now runs a
+   Landsat vessel model built on OlmoEarth v1.2 ([Skylight, 15 November 2026](https://www.skylight.global/news/new-landsat);
+   [rslearn_projects](https://github.com/allenai/rslearn_projects/blob/master/docs/landsat_vessels.md)). Landsat 8
+   starts in 2013, so it covers the 2014 to 2016 marine heatwave for Q3, and with Sentinel-2 it about doubles the
+   clear looks per quarter. But Kelpwatch is itself made from Landsat, so a Landsat-input model agrees with its labels
+   by construction even more; any claim beyond Kelpwatch still needs an independent check (item 2).
 
 <details>
 <summary>Frozen files and their SHA-256</summary>
