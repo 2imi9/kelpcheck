@@ -1,0 +1,50 @@
+"""One entry point for the thesis steps that are still in use: python -m kelp <command> [arguments].
+
+Each command runs one module's main() with the arguments that follow it, exactly as the numbered script it came from
+ran (the scripts are kept, unchanged, in legacy/2026-11/scripts/, and at git tag ran-2026-11). Run a command with
+--help for its own arguments. Every command reads and writes data/ and outputs/ under the repository root
+(kelp/config.py), as the scripts did.
+
+    python -m kelp                      list the commands
+    python -m kelp score <maps> --year 2024 --name <tag> ...
+"""
+
+import importlib
+import sys
+
+# command: (module, arguments put before the user's, the script it came from)
+COMMANDS = {
+    "kelpwatch": ("kelp.prep.kelpwatch", [], "01_kelpwatch_subset.py"),
+    "habitat": ("kelp.prep.habitat", [], "02_habitat_stretches.py"),
+    "labels": ("kelp.prep.labels", [], "03_build_labels.py"),
+    "sst": ("kelp.prep.sst", [], "05_sst_anomalies.py"),
+    "inspect": ("kelp.score", ["inspect"], "08_score_predictions.py inspect"),
+    "score": ("kelp.score", ["score"], "08_score_predictions.py score"),
+    "index-baseline": ("kelp.baseline.index", [], "20_index_baseline.py"),
+    "index-confidence": ("kelp.baseline.confidence", [], "21_index_confidence.py"),
+    "prereg-pool": ("kelp.baseline.prereg", [], "22_prereg_pool.py"),
+    "handlabel-sample": ("kelp.handlabels.sample", [], "23_hand_label_sample.py"),
+    "handlabel-estimate": ("kelp.handlabels.estimate", [], "24_hand_label_estimate.py"),
+    "naip-confidence": ("kelp.handlabels.confidence", [], "25_naip_confidence.py"),
+    "skema-compare": ("kelp.skema", [], "26_skema_compare.py"),
+}
+
+
+def usage():
+    lines = [__doc__.strip(), "", "Commands (module, and the numbered script it came from):"]
+    lines += [f"  {c:<20}{m:<28}{s}" for c, (m, _, s) in COMMANDS.items()]
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if not argv or argv[0] in ("-h", "--help"):
+        print(usage())
+        return 0
+    cmd, rest = argv[0], argv[1:]
+    if cmd not in COMMANDS:
+        raise SystemExit(f"unknown command {cmd!r}\n\n{usage()}")
+    module, first, _ = COMMANDS[cmd]
+    # The program name argparse prints (kelp/score.py adds its own subcommand), and what kelp.prep.kelpwatch reads.
+    sys.argv = ["kelp" if first else f"kelp {cmd}", *rest]
+    return importlib.import_module(module).main([*first, *rest])

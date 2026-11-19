@@ -40,12 +40,12 @@ In 2026, a low-kelp year in Kelpwatch, every run calls about 1.5 times Kelpwatch
 
 | Folder | What |
 |---|---|
-| `kelp/` | Shared code |
-| `scripts/` | Steps 01 to 26 |
-| `cluster/` | AICR setup and Slurm jobs |
+| `kelp/` | The package: data, scoring, baselines, hand labels, SKeMa; one entry point, `python -m kelp` |
+| `cluster/` | AICR setup, rslearn tools and Slurm jobs |
 | `tests/` | Tests |
 | `hand_labels/` | Page for the NAIP check |
-| `docs/` | The full record of each step |
+| `docs/` | The full record of each step; [code map](docs/code_map.md) from the old scripts to the package |
+| `legacy/2026-11/` | The numbered scripts and job files exactly as they ran (also at git tag `ran-2026-11`) |
 
 All computation runs on the AICR cluster (`cluster/README.md`). Data and outputs are not in git.
 

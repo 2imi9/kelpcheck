@@ -42,7 +42,7 @@ uv venv --python 3.12 --allow-existing "$VENV"
 uv pip install --python "$VENV/bin/python" "torch==2.8.0" "torchvision==0.23.0" "rslearn[extra]==0.1.19" \
   "olmoearth-pretrain-minimal==0.1.5"
 echo "== thesis environment (scoring, olmoearth-inferencex)"
-cd "$CODE" && uv sync --extra raster --python 3.12
+cd "$CODE" && uv sync --extra raster --extra ml --python 3.12   # ml: scikit-learn, which the package and its tests import
 
 echo "== weights"
 "$VENV/bin/python" - <<'EOF'

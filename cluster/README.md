@@ -32,7 +32,12 @@ uint8 top-k export), float32 outputs, batch 1 at prediction, and `export_maps.py
 | `coverage.py` | which of the 3 periods saw each pixel, on a zone grid |
 | `export_maps.py` | P(kelp) per UTM zone for scripts 08, 10, 11; the gate: fails on a missing zone, an empty sea pixel, or a sea pixel no period saw |
 | `compare_studio.py` | which rule emptied Studio's map: our confidence and our darkest band on Studio's empty pixels |
-| `slurm/00` to `07` | setup, smoke, windows, imagery, check, fit, eval (test + predict), score |
+| `slurm/00` to `06` | setup, smoke, windows, imagery, check, fit, eval (test + predict) |
+| `slurm/seed_run.sbatch` | one training run, its 2024 prediction and score (was `14_seed_run.sbatch`; scores with `python -m kelp score`) |
+| `slurm/check_package.sbatch` | checks the `kelp` package: tests, and seven steps rerun from saved inputs against the archived outputs |
+
+The other numbered jobs (07 and 08 for scoring the first runs, 11 to 28 for the analyses) and the scripts they call
+are in `legacy/2026-11/`, as they ran; see `docs/code_map.md`. Older commands in this file name them by those paths.
 
 ## Layout on AICR
 

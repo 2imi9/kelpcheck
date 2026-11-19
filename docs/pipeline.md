@@ -1,6 +1,6 @@
 # Data pipeline
 
-How the labels and inputs were built, and what is in `data/`. Moved from the README as written.
+How the labels and inputs were built, and what is in `data/`. Moved from the README as written. The script and job paths here are as they ran; those files are now in `legacy/2026-11/`, and `docs/code_map.md` gives the command for each step still in use.
 
 ## Run
 
