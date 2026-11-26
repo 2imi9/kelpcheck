@@ -27,12 +27,14 @@ COMMANDS = {
     "handlabel-estimate": ("kelp.handlabels.estimate", [], "24_hand_label_estimate.py"),
     "naip-confidence": ("kelp.handlabels.confidence", [], "25_naip_confidence.py"),
     "skema-compare": ("kelp.skema", [], "26_skema_compare.py"),
+    "census-sample": ("kelp.handlabels.census_sample", [], "new (amendment 4)"),
+    "census-estimate": ("kelp.handlabels.census_estimate", [], "new (amendment 4)"),
 }
 
 
 def usage():
     lines = [__doc__.strip(), "", "Commands (module, and the numbered script it came from):"]
-    lines += [f"  {c:<20}{m:<28}{s}" for c, (m, _, s) in COMMANDS.items()]
+    lines += [f"  {c:<20}{m:<34}{s}" for c, (m, _, s) in COMMANDS.items()]
     return "\n".join(lines)
 
 

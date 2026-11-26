@@ -74,6 +74,8 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
    starts in 2013, so it covers the 2014 to 2016 marine heatwave for Q3, and with Sentinel-2 it about doubles the
    clear looks per quarter. But Kelpwatch is itself made from Landsat, so a Landsat-input model agrees with its labels
    by construction even more; any claim beyond Kelpwatch still needs an independent check (item 2).
+9. In progress: label all 218 disagreements on NAIP, not only the first 100 (a census;
+   `prereg_hand_labels_2024_amendment4_census.md`). It adds 118 chips, 50 decoys and 20 repeats.
 
 <details>
 <summary>Frozen files and their SHA-256</summary>
@@ -91,6 +93,9 @@ Each was recorded here before the data it governs was read.
 | `hand_labels/labels_830c1342a72bfe59.csv` | 2026-11-09 | `b02811706e26981aef67696eee4adaa104c689b0fa760a5c7d3568a5206f3d8f` |
 | `exploratory_naip_confidence_2024.md` (item 7, exploratory) | 2026-11-09 | `05abb40338c23f17261b98b2ce8a40cfbf25bf922bed5dd5ccd7331eda245994` |
 | `exploratory_skema_2024.md` (item 5, exploratory) | 2026-11-10 | `ab53e3ddf99ba5c415002b6aabaed8160d09ece12c36c652a472d920e9e30496` |
+
+From amendment 4 on, a file is frozen by the git commit that adds it (`git log -- <file>` shows when), not by a hash
+in this table.
 
 Details of each step, including what the amendments change and why, are in [docs/](docs/).
 

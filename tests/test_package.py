@@ -78,3 +78,43 @@ def test_picked_colors():
     assert s24.picks_of("1 2 3 4|255 0 0 9") == [(1, 2, 3, 4), (255, 0, 0, 9)]
     with pytest.raises(AssertionError):
         s24.picks_of("1 2 3")
+
+
+def test_census_counts_bounds_and_decision():
+    from kelp.handlabels import census_estimate as ce
+    a, b, u, rc, unj = ce.counts(np.array(["1", "0", "?", "1"]), np.array([1, 1, 0, 0]), np.array([0, 0, 1, 1]))
+    assert (a, b, u) == (1, 2, 1) and list(rc) == [1, 0, -1, 1] and list(unj) == [False, False, True, False]
+    assert ce.bounds(a, b, u, 10) == pytest.approx((-0.2, 0.0))
+    assert ce.decide(0.01, 0.02) == "a" and ce.decide(-0.02, -0.01) == "b" and ce.decide(-0.01, 0.01) is None
+
+
+def test_census_interval_matches_inferencex():
+    from kelp.handlabels import census_estimate as ce
+    from oe_inferencex import estimate as est
+    rng = np.random.default_rng(1)
+    ca = rng.integers(0, 2, 218)
+    cb = 1 - ca
+    ref = rng.choice(np.array(["1", "0", "?"]), 218, p=[0.4, 0.35, 0.25])
+    a, b, u, rc, unj = ce.counts(ref, ca, cb)
+    oe = est.compare_from_disagreement({"indices": np.arange(218), "n_population": 9926, "n_disagree": 218},
+                                       ca, cb, rc, unjudged=unj)
+    lo, hi = ce.bounds(a, b, u, 9926)
+    assert oe["difference"]["low"] == pytest.approx(lo, abs=1e-12)
+    assert oe["difference"]["high"] == pytest.approx(hi, abs=1e-12)
+
+
+def test_census_chip_layout():
+    from kelp.handlabels import census_sample as cs
+    img = cs.draw(np.full((4, 500, 500), 100, np.uint8), np.zeros(4), np.full(4, 200.0))
+    assert img.size == (1012, 500)
+    px = np.asarray(img)
+    assert tuple(px[224, 224]) == (255, 230, 0) and tuple(px[250, 250]) == (127, 127, 127)
+    assert tuple(px[250, 505]) == (40, 40, 40)
+
+
+def test_census_near_line():
+    from kelp.handlabels import census_estimate as ce
+    # visible 2500: 500 px is 20% (on the line), 420 is 16.8% (out), 25 is 1%, 13 is 0.52% (in), 400 is 16%
+    got = ce.near_line([500, 420, 25, 13, 400, 500], [0, 0, 0, 0, 0, 0], ["kelp", "little", "little", "none", "little",
+                                                                        "cant"])
+    assert list(got) == [True, False, True, True, False, False]
