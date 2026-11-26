@@ -29,6 +29,7 @@ COMMANDS = {
     "skema-compare": ("kelp.skema", [], "26_skema_compare.py"),
     "census-sample": ("kelp.handlabels.census_sample", [], "new (amendment 4)"),
     "census-estimate": ("kelp.handlabels.census_estimate", [], "new (amendment 4)"),
+    "q3": ("kelp.q3", [], "new (prereg_Q3_sst.md)"),
 }
 
 

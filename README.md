@@ -75,7 +75,9 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
    clear looks per quarter. But Kelpwatch is itself made from Landsat, so a Landsat-input model agrees with its labels
    by construction even more; any claim beyond Kelpwatch still needs an independent check (item 2).
 9. In progress: label all 218 disagreements on NAIP, not only the first 100 (a census;
-   `prereg_hand_labels_2024_amendment4_census.md`). It adds 118 chips, 50 decoys and 20 repeats.
+   `prereg_hand_labels_2024_amendment4_census.md`). It adds 118 chips, 50 decoys and 20 repeats. The 188 chips were
+   made on 2026-11-26 (AICR job 1922450, chip set `94231a9bf0fdcbbb`) and are in `hand_labels/census/chips/`; next,
+   label them on `hand_labels/census/label.html`.
 
 <details>
 <summary>Frozen files and their SHA-256</summary>

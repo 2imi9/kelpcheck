@@ -118,3 +118,53 @@ def test_census_near_line():
     got = ce.near_line([500, 420, 25, 13, 400, 500], [0, 0, 0, 0, 0, 0], ["kelp", "little", "little", "none", "little",
                                                                         "cant"])
     assert list(got) == [True, False, True, True, False, False]
+
+
+def test_q3_canopy_anomaly_removes_the_seasonal_cycle():
+    from kelp import q3
+    idx = pd.RangeIndex(q3.q(*q3.START), q3.q(*q3.END) + 1)
+    c = pd.Series(np.exp(0.5 * (np.asarray(idx) % 4)) - q3.EPS, index=idx)  # log(c + EPS) is 0.5 x calendar quarter
+    assert np.allclose(q3.canopy_anomaly(c), 0, atol=1e-12)
+
+
+def test_q3_pairs_put_sst_lag_quarters_before_canopy():
+    from kelp import q3
+    idx = pd.RangeIndex(10, 20)
+    x, y = q3.pairs(pd.Series(np.arange(10.0), index=idx), pd.Series(10 * np.arange(10.0), index=idx), 2)
+    assert list(x) == list(range(2, 10)) and list(y) == [10 * v for v in range(8)]
+
+
+def test_q3_spearman_blocks_and_decision():
+    from kelp import q3
+    from scipy.stats import spearmanr
+    rng = np.random.default_rng(3)
+    x, y = rng.random(30), rng.random(30)
+    assert q3.spearman_rows(x, y) == pytest.approx(spearmanr(x, y)[0])
+    idx = q3.block_indices(30, 8, 50, np.random.default_rng(0))
+    assert idx.shape == (50, 30) and idx.min() >= 0 and idx.max() <= 29 and (np.diff(idx[:, :8], axis=1) == 1).all()
+    assert q3.decide({"p": 0.01, "rho": -0.4}) == "warm water tracks less canopy"
+    assert q3.decide({"p": 0.01, "rho": 0.4}) == "warm water tracks more canopy"
+    assert q3.decide({"p": 0.2, "rho": -0.9}) == "no clear association"
+
+
+def test_q3_base_window_and_event_drop():
+    from kelp import q3
+    idx = pd.RangeIndex(q3.q(*q3.START), q3.q(*q3.END) + 1)
+    year = np.asarray(idx) // 4
+    inside = (year >= q3.BASE[0]) & (year <= q3.BASE[1])
+    a = q3.canopy_anomaly(pd.Series(np.where(inside, 1.0, 5.0), index=idx))
+    assert np.allclose(a[inside], 0) and (a[~inside] > 1).all()  # the climatology uses the base years only
+    c = pd.Series(np.arange(len(idx), dtype=float), index=idx)
+    x, _ = q3.pairs(c, c, 2, drop_event=True)
+    gone = set(range(q3.q(2014, 1), q3.q(2016, 4) + 3))  # canopy quarters 2014 Q1 to 2017 Q2 at lag 2
+    kept = {int(v) + idx[0] for v in x}
+    assert not kept & gone and len(kept) == len(idx) - 2 - len(gone)
+
+
+def test_q3_shift_test_finds_a_perfect_inverse_and_counts_shifts():
+    from kelp import q3
+    idx = pd.RangeIndex(0, 40)
+    sst = pd.Series(np.random.default_rng(5).normal(size=40), index=idx)
+    r = q3.shift_test(-sst, sst)
+    assert r["lag"] == 0 and r["rho"] == pytest.approx(-1) and r["n_shifts"] == 40 - 2 * q3.MIN_SHIFT + 1
+    assert r["p"] == pytest.approx(1 / (1 + r["n_shifts"]))

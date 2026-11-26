@@ -26,6 +26,7 @@ python -m kelp <command> --help
 | `skema-compare` | `kelp/skema.py` | `scripts/26_skema_compare.py` (item 5) |
 | `census-sample` | `kelp/handlabels/census_sample.py` | new: the NAIP census chips (amendment 4) |
 | `census-estimate` | `kelp/handlabels/census_estimate.py` | new: the NAIP census result (amendment 4) |
+| `q3` | `kelp/q3.py` | new: Q3, SST against canopy (`prereg_Q3_sst.md`) |
 
 What changed in each module: the path hacks and file-path imports became package imports (`kelp.baseline.index`
 is what the scripts loaded as `s20`, and so on), the main block became `main(argv)`, and the usage lines in the
