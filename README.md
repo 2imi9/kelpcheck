@@ -17,7 +17,7 @@ Channel, then tested on two coasts it never trained on.
 | Q2b: should a checker start with the least confident cells? | Yes. Better than NDVI in a preregistered test; no clear difference from KD |
 | Q2c: do labels from a new coast help more? | No detectable effect |
 | NAIP check: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | No clear difference (preregistered). OlmoEarth right on 42 of 100, Kelpwatch on 31, 27 little kelp |
-| Q3: does warm water track canopy loss? | Early look only |
+| Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; same quarter, Spearman -0.37 to -0.50). The middle stretch rests on 2014 to 2016 ([Q3](docs/q3.md)) |
 
 Every "error" here is a disagreement with Kelpwatch. In a blind check of 100 of these disagreements on aerial imagery
 (NAIP 2024), neither map was clearly closer. But where only OlmoEarth calls kelp, NAIP shows kelp on 41 of the 78
@@ -50,13 +50,13 @@ In 2026, a low-kelp year in Kelpwatch, every run calls about 1.5 times Kelpwatch
 All computation runs on the AICR cluster (`cluster/README.md`). Data and outputs are not in git.
 
 Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](docs/q2c.md) ·
-[Q1 and Q2b](docs/q1_q2b.md) · [hand labels](docs/hand_labels.md) · [other checks](docs/notes.md)
+[Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) · [other checks](docs/notes.md)
 
 ## Still to do
 
 1. Decide whether to extend past 2024.
 2. More independent checks: SBC LTER diver counts, Planet Dove maps.
-3. Q3 proper: remove the seasonal cycle, test lags against SST.
+3. Done (AICR job 1924021): Q3 with the seasonal cycle removed and delays of 0 to 4 quarters tested; see [Q3](docs/q3.md).
 4. Reorganize the code into a package.
 5. Done (exploratory; AICR job 1743757): [SKeMa](https://huggingface.co/m5ghanba/SKeMa), a Sentinel-2 kelp model
    trained in British Columbia, run as released on the scenes each window read. With a cutoff tuned on the west coast
