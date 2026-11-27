@@ -12,6 +12,9 @@ Planet marks any 3 m pixel with canopy, so where both see kelp Planet fills most
 known misses in sparse canopy. So:
 compare footprint with footprint when using Planet, and expect some "absent" training labels to be sparse kelp.
 
+The preregistered comparison of OlmoEarth and Kelpwatch against Planet, and against SBC LTER divers, is in
+[independent references](independent_refs.md).
+
 ## Early look at Q3
 
 `outputs/figures/q3_sst_vs_canopy.png`. The 2014 to 2016 warm event stands out: April to June canopy fell on the

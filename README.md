@@ -29,13 +29,16 @@
 | Q2b: should a checker start with the least confident cells? | Yes. Better than NDVI in a preregistered test; no clear difference from KD |
 | Q2c: do labels from a new coast help more? | No detectable effect |
 | NAIP check: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | No clear difference (preregistered census of all 218). OlmoEarth right on 103, Kelpwatch on 55, 60 little kelp or can't tell. Where only OlmoEarth calls kelp, NAIP shows kelp on 102 and none on 19 |
+| Planet and divers check: against references not made from Landsat, is OlmoEarth closer than Kelpwatch? | No clear difference (preregistered; Planet's September maps, 2017 to 2024). Mean F1 against Planet: OlmoEarth 0.40, between Kelpwatch's two maps (0.37 and 0.45). Diver correlations lean towards OlmoEarth but rest on 3 to 5 sites ([independent references](docs/independent_refs.md)) |
 | Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; same quarter, Spearman -0.37 to -0.50). Its p-values were too small, but a calibrated test (exploratory) still finds it on all three, p = 0.003 to 0.009. The middle stretch rests on 2014 to 2016 ([Q3](docs/q3.md)) |
 
 Every "error" here is a disagreement with Kelpwatch. In a blind census of all 218 of these disagreements on aerial
 imagery (NAIP 2024), neither map was clearly closer overall. But where only OlmoEarth calls kelp, NAIP shows kelp on
 102 of the 180 cells and none on 19, and on the middle coast OlmoEarth is closer to NAIP. On the first 100, a run's
 own confidence says little about which of its calls NAIP supports (AUC 0.50 to 0.62; exploratory)
-([hand labels](docs/hand_labels.md)).
+([hand labels](docs/hand_labels.md)). Against two references not made from Landsat, Planet's September kelp maps and
+SBC LTER divers, OlmoEarth is neither clearly closer nor clearly further than Kelpwatch
+([independent references](docs/independent_refs.md)).
 
 ![Share of errors found as cells are checked, least confident first](docs/figures/confidence.png)
 
@@ -68,7 +71,8 @@ In 2026, a low-kelp year in Kelpwatch, every run calls about 1.5 times Kelpwatch
 All computation runs on the AICR cluster (`cluster/README.md`). Data and outputs are not in git.
 
 Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](docs/q2c.md) ·
-[Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) · [other checks](docs/notes.md)
+[Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) ·
+[independent references](docs/independent_refs.md) · [other checks](docs/notes.md)
 
 <br>
 
@@ -77,7 +81,8 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
 </p>
 
 1. Decide whether to extend past 2024.
-2. More independent checks: SBC LTER diver counts, Planet Dove maps.
+2. Done (AICR jobs 1934136 and 1935347): Planet's September maps and SBC LTER divers as independent references
+   (`prereg_independent_refs.md`); no clear difference against Planet. See [independent references](docs/independent_refs.md).
 3. Done (AICR jobs 1924021 and 1926143): Q3 with the seasonal cycle removed and delays of 0 to 4 quarters tested, then a calibration check of its test; see [Q3](docs/q3.md).
 4. Reorganize the code into a package.
 5. Done (exploratory; AICR job 1743757): [SKeMa](https://huggingface.co/m5ghanba/SKeMa), a Sentinel-2 kelp model
@@ -95,7 +100,7 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
    [rslearn_projects](https://github.com/allenai/rslearn_projects/blob/master/docs/landsat_vessels.md)). Landsat 8
    starts in 2013, so it covers the 2014 to 2016 marine heatwave for Q3, and with Sentinel-2 it about doubles the
    clear looks per quarter. But Kelpwatch is itself made from Landsat, so a Landsat-input model agrees with its labels
-   by construction even more; any claim beyond Kelpwatch still needs an independent check (item 2).
+   by construction even more; any claim beyond Kelpwatch is checked against the same independent references (item 2).
 9. Done (AICR job 1933880): all 218 disagreements labeled on NAIP (a census;
    `prereg_hand_labels_2024_amendment4_census.md`); no clear difference overall. See [hand labels](docs/hand_labels.md).
 
