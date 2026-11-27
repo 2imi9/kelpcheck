@@ -4,6 +4,10 @@
   <sub>Animated from an aerial photo of a Macrocystis kelp forest off Monterey, California, &copy; Ralph Pace.</sub>
 </p>
 
+<h1 align="center">KelpCheck</h1>
+
+<p align="center"><strong>A giant kelp map that knows where to check.</strong></p>
+
 <h3 align="center">Can an Earth foundation model map kelp forests, and know where it is wrong?</h3>
 
 <p align="center">
