@@ -69,7 +69,7 @@ lemma sum_gap_rest (y a b : ι → Bool) (J : Finset ι) :
 lemma hits_split (y a b : ι → Bool) (J : Finset ι) :
     (hits y a : ℤ) - hits y b = ((judgedHits y a J : ℤ) - judgedHits y b J) +
       ∑ c ∈ (univ \ J).filter (fun c => a c ≠ b c), gap y a b c := by
-  rw [hits_sub, ← Finset.sum_sdiff (Finset.subset_univ J), sum_gap_rest, sum_gap_judged]
+  rw [hits_sub, ← Finset.sum_sdiff (Finset.subset_univ J), sum_gap_rest, sum_gap_judged y a b J]
   ring
 
 lemma sum_le_card (s : Finset ι) (f : ι → ℤ) (h : ∀ c ∈ s, f c ≤ 1) : ∑ c ∈ s, f c ≤ s.card := by

@@ -13,6 +13,11 @@ set -euo pipefail
 source "$HOME/kelp_thesis/cluster/env.sh"; print_env
 L=$PROJ/lean
 export ELAN_HOME=$L/elan PATH=$L/elan/bin:$PATH
+export XDG_CACHE_HOME=$L/cache  # Mathlib's file cache, and the curl it downloads, stay on scratch
+# That curl cannot find AICR's certificates by itself (job 1926144 failed on every download without this).
+export CURL_CA_BUNDLE=/etc/pki/tls/certs/ca-bundle.crt SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
+# Lean's files keep their 2025 release dates, so the scratch purge (files over 30 days old) removes them; a later run
+# then needs elan to fetch Lean again and Mathlib's cache to fetch its files again.
 mkdir -p "$L"
 if [ ! -x "$ELAN_HOME/bin/elan" ]; then
   echo "######## $(date -Is) install elan"

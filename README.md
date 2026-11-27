@@ -17,7 +17,7 @@ Channel, then tested on two coasts it never trained on.
 | Q2b: should a checker start with the least confident cells? | Yes. Better than NDVI in a preregistered test; no clear difference from KD |
 | Q2c: do labels from a new coast help more? | No detectable effect |
 | NAIP check: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | No clear difference (preregistered). OlmoEarth right on 42 of 100, Kelpwatch on 31, 27 little kelp |
-| Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; same quarter, Spearman -0.37 to -0.50). The middle stretch rests on 2014 to 2016 ([Q3](docs/q3.md)) |
+| Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; same quarter, Spearman -0.37 to -0.50). Its p-values were too small, but a calibrated test (exploratory) still finds it on all three, p = 0.003 to 0.009. The middle stretch rests on 2014 to 2016 ([Q3](docs/q3.md)) |
 
 Every "error" here is a disagreement with Kelpwatch. In a blind check of 100 of these disagreements on aerial imagery
 (NAIP 2024), neither map was clearly closer. But where only OlmoEarth calls kelp, NAIP shows kelp on 41 of the 78
@@ -56,7 +56,7 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
 
 1. Decide whether to extend past 2024.
 2. More independent checks: SBC LTER diver counts, Planet Dove maps.
-3. Done (AICR job 1924021): Q3 with the seasonal cycle removed and delays of 0 to 4 quarters tested; see [Q3](docs/q3.md).
+3. Done (AICR jobs 1924021 and 1926143): Q3 with the seasonal cycle removed and delays of 0 to 4 quarters tested, then a calibration check of its test; see [Q3](docs/q3.md).
 4. Reorganize the code into a package.
 5. Done (exploratory; AICR job 1743757): [SKeMa](https://huggingface.co/m5ghanba/SKeMa), a Sentinel-2 kelp model
    trained in British Columbia, run as released on the scenes each window read. With a cutoff tuned on the west coast
@@ -68,7 +68,7 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
 7. Done (exploratory, noted before the NAIP key was read; AICR job 1734047): does OlmoEarth's confidence pick out the
    labeled disagreements NAIP says it got wrong? Little: AUC 0.50 to 0.62 per run, 0.50 to 0.72 where only OlmoEarth
    calls kelp. Details in `exploratory_naip_confidence_2024.md` and [hand labels](docs/hand_labels.md).
-8. Next semester: add Landsat 8/9 as an input. OlmoEarth was pretrained on Landsat too, and Ai2's Skylight now runs a
+8. Now: add Landsat 8/9 as an input. OlmoEarth was pretrained on Landsat too, and Ai2's Skylight now runs a
    Landsat vessel model built on OlmoEarth v1.2 ([Skylight, 15 November 2026](https://www.skylight.global/news/new-landsat);
    [rslearn_projects](https://github.com/allenai/rslearn_projects/blob/master/docs/landsat_vessels.md)). Landsat 8
    starts in 2013, so it covers the 2014 to 2016 marine heatwave for Q3, and with Sentinel-2 it about doubles the

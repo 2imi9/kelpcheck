@@ -42,4 +42,7 @@ approximations that hold as samples grow; Lean does not help there. Each is desc
 
 ## Check record
 
-Not yet checked.
+- AICR job 1927580 (2026-11-26; Lean v4.19.0, Mathlib v4.19.0): both files pass. Every result above is checked, with
+  no `sorry` and only Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+- The run before it (job 1926915) passed `ShiftTest.lean` but failed one step of `Census.lean`: in `hits_split`, a
+  rewrite matched the wrong sum. That step now names the set it applies to.
