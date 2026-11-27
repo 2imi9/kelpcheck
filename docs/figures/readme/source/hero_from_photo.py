@@ -10,7 +10,7 @@ the glyphs follow the direction of whatever drifts under them, leaning the way t
 across the open water. Every moving term repeats a whole number of times per loop, so the last frame flows back into
 the first. With --title, a word is cut out of the field as in living-ascii's hero (full strength inside the letters,
 dimmed outside on the left); with --white it is set in white over the full-strength field instead (the README
-hero: Kelp/Check at 75% opacity).
+hero: KelpCheck on one line, centred, at 75% opacity).
 
 Source photo: aerial view of a Macrocystis kelp forest off Monterey, California, (c) Ralph Pace. It is not in git;
 pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one of the fonts named below.
@@ -18,7 +18,7 @@ pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one
 Usage: hero_from_photo.py <photo> <out.webp> [--y0 200] [--still still.png] [--title kelp] [--caption "..."]
 The README hero, from the repository root (about a minute):
     .venv/bin/python docs/figures/readme/source/hero_from_photo.py data/raw/readme/kelp_monterey_ralph_pace.webp \
-        docs/figures/readme/hero.webp --title Kelp/Check --white --opacity 0.75
+        docs/figures/readme/hero.webp --title KelpCheck --white --opacity 0.75
 """
 import argparse
 import math
@@ -147,8 +147,9 @@ def gain_and_text(title, caption, white=False, opacity=0.75):
     mask = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(mask)
     lines = title.split("/")  # "Kelp/Check" sets two lines, as living-ascii sets "living" over "ascii"
-    if len(lines) == 1:
-        d.text((40, 338), title, font=font(TITLE_FONTS, 330), fill=255, anchor="ls")
+    if len(lines) == 1:  # one line, as large as fits in 90% of the width (at most 330 px), centred
+        size = min(330, int(0.9 * W * 100 / font(TITLE_FONTS, 100).getlength(title)))
+        d.text((W / 2, H / 2), title, font=font(TITLE_FONTS, size), fill=255, anchor="mm")
     else:
         big = font(TITLE_FONTS, 188)
         for i, line in enumerate(lines):
