@@ -12,6 +12,7 @@ hand_labels/chips/
 hand_labels/census/chips/
 
 # Local drafts, not in git
+private/
 *.docx
 ~$*
 

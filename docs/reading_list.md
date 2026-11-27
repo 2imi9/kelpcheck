@@ -2,7 +2,7 @@
 
 Found on 2026-11-26 by three web searches, one per theme. Every paper below was seen on a real page (the link). Where
 a one-line finding came only from a search summary, not from the page, it says "(from a summary)": read the paper
-before quoting it. Papers already in `kelpwatch_annotated_bibliography.md` are not repeated.
+before quoting it. Papers already in `notes/kelpwatch_annotated_bibliography.md` are not repeated.
 
 ## Read these first
 
