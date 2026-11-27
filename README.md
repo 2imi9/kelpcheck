@@ -1,13 +1,23 @@
-# KelpCheck
+<p align="center">
+  <img src="./docs/figures/readme/hero.webp" width="100%" alt="A giant kelp canopy seen from above, redrawn as ASCII strokes that turn with the kelp in a seamless loop">
+  <br>
+  <sub>Animated from an aerial photo of a Macrocystis kelp forest off Monterey, California, &copy; Ralph Pace.</sub>
+</p>
 
-**Can an Earth foundation model map kelp forests, and know where it is wrong?**
+<h3 align="center">Can an Earth foundation model map kelp forests, and know where it is wrong?</h3>
 
-OlmoEarth Tiny is fine-tuned on Sentinel-2 imagery with Kelpwatch labels from the west end of the Santa Barbara
-Channel, then tested on two coasts it never trained on.
+<p align="center">
+  OlmoEarth Tiny is fine-tuned on Sentinel-2 imagery with Kelpwatch labels from the west end of the Santa Barbara
+  Channel, then tested on two coasts it never trained on.
+</p>
+
+<br>
 
 ![Habitat cells along the Santa Barbara Channel, colored by role: train in the west, test in the middle and far east](docs/figures/study_area.png)
 
-## Results so far
+<p align="center">
+  <img src="./docs/figures/readme/section-results.svg" width="100%" alt="01 Results so far: what the runs show; every error is a disagreement with Kelpwatch">
+</p>
 
 | Question | Answer so far |
 |---|---|
@@ -37,7 +47,11 @@ Extra labels from either coast change far-coast F1 little (5 local runs each; "O
 
 In 2026, a low-kelp year in Kelpwatch, every run calls about 1.5 times Kelpwatch's kelp area.
 
-## Layout
+<br>
+
+<p align="center">
+  <img src="./docs/figures/readme/section-layout.svg" width="100%" alt="02 Layout: code, cluster jobs, hand labels and the full record">
+</p>
 
 | Folder | What |
 |---|---|
@@ -46,6 +60,7 @@ In 2026, a low-kelp year in Kelpwatch, every run calls about 1.5 times Kelpwatch
 | `tests/` | Tests |
 | `hand_labels/` | Page for the NAIP check |
 | `docs/` | The full record of each step; [code map](docs/code_map.md) from the old scripts to the package |
+| `docs/figures/readme/` | The figures on this page and their generators (`source/`), in the style of [living-ascii](https://github.com/yusen-dev/living-ascii); the photo itself is not in git |
 | `legacy/2026-11/` | The numbered scripts and job files exactly as they ran (also at git tag `ran-2026-11`) |
 
 All computation runs on the AICR cluster (`cluster/README.md`). Data and outputs are not in git.
@@ -53,7 +68,11 @@ All computation runs on the AICR cluster (`cluster/README.md`). Data and outputs
 Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](docs/q2c.md) ·
 [Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) · [other checks](docs/notes.md)
 
-## Still to do
+<br>
+
+<p align="center">
+  <img src="./docs/figures/readme/section-todo.svg" width="100%" alt="03 Still to do: the next checks, in order">
+</p>
 
 1. Decide whether to extend past 2024.
 2. More independent checks: SBC LTER diver counts, Planet Dove maps.
