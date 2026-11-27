@@ -45,7 +45,8 @@ ALPHA = 0.05
 MEASURES = ["ap", "f1_called", "f1_at_kw", "precision", "recall", "f1_best", "f1_val_t", "auc_conf", "caught10"]
 YEAR_MEASURES = ["ap", "f1_called", "f1_at_kw", "precision", "recall", "auc_conf", "caught10"]
 EXPECT_NAIP_CLEAR = 73  # disagreements labeled kelp or no kelp in the first check (27 of 100 were little kelp)
-FILES = ("prereg_landsat.md", "kelp/landsat.py", "kelp/seeds.py")
+FILES = ("prereg_landsat.md", "prereg_landsat_amendment1_usgs.md", "kelp/landsat.py", "kelp/seeds.py",
+         "cluster/landsat_layer.json", "cluster/usgs_landsat_kelp.py")
 
 
 def load(names, year):

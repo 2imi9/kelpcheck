@@ -5,9 +5,9 @@
   "resampling_method": "bilinear",
   "compositing_method": "FIRST_VALID",
   "data_source": {
-    "class_path": "rslearn.data_sources.aws_landsat.LandsatOliTirs",
-    "init_args": {"metadata_cache_dir": "cache/landsat", "sort_by": "cloud_cover"},
-    "ingest": false,
+    "class_path": "usgs_landsat_kelp.LandsatOliTirsDay",
+    "init_args": {"sort_by": "cloud_cover"},
+    "ingest": true,
     "duration": "90d",
     "query_config": {"space_mode": "MOSAIC", "period_duration": "30d", "min_matches": 1, "max_matches": 3,
                      "mosaic_compositing_overlaps": 1, "per_period_mosaic_reverse_time_order": false}

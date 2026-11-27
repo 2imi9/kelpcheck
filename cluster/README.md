@@ -35,7 +35,7 @@ uint8 top-k export), float32 outputs, batch 1 at prediction, and `export_maps.py
 | `slurm/00` to `06` | setup, smoke, windows, imagery, check, fit, eval (test + predict) |
 | `slurm/seed_run.sbatch` | one training run, its 2024 prediction and score (was `14_seed_run.sbatch`; scores with `python -m kelp score`) |
 | `slurm/check_package.sbatch` | checks the `kelp` package: tests, and seven steps rerun from saved inputs against the archived outputs |
-| `landsat_layer.json`, `model_tiny_l8.yaml`, `model_tiny_s2l8.yaml`, `landsat_smoke.py`, `slurm/landsat_*.sbatch` | the Landsat plan (`prereg_landsat.md`): the layer, the two new arms, and the dataset copy, smoke test, download and gate jobs |
+| `landsat_layer.json`, `model_tiny_l8.yaml`, `model_tiny_s2l8.yaml`, `landsat_smoke.py`, `slurm/landsat_*.sbatch` | the Landsat plan (`prereg_landsat.md`, amendment 1): the layer (USGS M2M; the first, AWS version kept as `landsat_layer_aws.json`), the two new arms, and the dataset copy, smoke test, download and gate jobs. The smoke and download jobs need `~/.usgs_m2m` (mode 600) with `M2M_USERNAME` and `M2M_TOKEN` |
 | `slurm/predict_years.sbatch` | trained runs on more years: predict, map with the gate and score (RUNS, YEARS, COVER_LAYER on the submit line) |
 | `slurm/independent.sbatch` | the independent-reference comparison (`prereg_independent_refs.md`): Planet and SBC LTER divers |
 | `slurm/backup_scratch_update.sbatch` | brings the /home copy of scratch up to date (new and changed files; replaced copies kept as `.pre-2026-11-27`) |

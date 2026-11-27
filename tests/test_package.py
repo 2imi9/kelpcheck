@@ -296,3 +296,68 @@ def test_independent_diver_measures(tmp_path):
                       "FSC_DRY": [2.0, 0.0, 4.0, 9.0], "FSC_FRACTION_CANOPY": [0.5, -99999, -99999, 1.0]})
     c.to_csv(tmp_path / "c.csv", index=False)
     assert ind.standing_canopy(tmp_path / "c.csv").loc[("MOHK", 2020)] == pytest.approx(0.5)  # mean of 1.0 and 0
+
+
+def test_usgs_landsat_wrapper_and_layer(monkeypatch):
+    """cluster/usgs_landsat_kelp.py against a stand-in for rslearn's USGS source (the test venv has no rslearn)."""
+    import json
+    import sys
+    import types
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    bands = [f"B{i}" for i in range(1, 12)]
+    found = [{"displayId": "LC08_L1TP_042036_20150101_20200910_02_T1"},
+             {"displayId": "LO08_L1TP_042036_20150101_20200910_02_T1"},
+             {"displayId": "LC08_L1GT_175214_20150101_20200910_02_T2"}, {"entityId": "no product ID"}]
+
+    class Source:  # stand-in for rslearn.data_sources.usgs_landsat.LandsatOliTirs
+        def __init__(self, username=None, token=None, sort_by=None, timeout=None, context=None):
+            self.bands, self.ingested, self.groups = bands, [], []
+            self.client = types.SimpleNamespace(scene_search=lambda *a, **k: list(found))
+
+        def get_items(self, geometries, query_config):
+            return self.groups
+
+        def ingest(self, tile_store, items, geometries):
+            self.ingested.append(list(items))
+
+    for name, attrs in (("rslearn", {}), ("rslearn.data_sources", {}),
+                        ("rslearn.data_sources.data_source", {"DataSourceContext": object}),
+                        ("rslearn.data_sources.usgs_landsat", {"LandsatOliTirs": Source})):
+        monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(**attrs))
+    monkeypatch.delitem(sys.modules, "usgs_landsat_kelp", raising=False)
+    monkeypatch.syspath_prepend(str(root / "cluster"))
+    m = importlib.import_module("usgs_landsat_kelp")
+
+    assert m.day_oli_tirs("LC09_L1TP_043036_20240412_20240412_02_T1")
+    for bad in ("LO08_L1TP_042036_20150101_20200910_02_T1", "LT08_L1GT_042036_20150101_20200910_02_T2",
+                "LC08_L1GT_175214_20150101_20200910_02_T2", "LC08_L1TP_04203_20150101", "garbage", None):
+        assert not m.day_oli_tirs(bad), bad
+    ds = m.LandsatOliTirsDay(sort_by="cloud_cover")
+    assert [r.get("displayId", r.get("entityId")) for r in ds.client.scene_search()] == [
+        "LC08_L1TP_042036_20150101_20200910_02_T1", "no product ID"]
+
+    class Store:
+        ready = {("a", b) for b in bands} | {("b", "B1")}
+
+        def is_raster_ready(self, item, band_names):
+            return (item, band_names[0]) in self.ready
+
+    ds.ingest(Store(), ["a", "b"], [1, 2])
+    ds.ingest(Store(), ["a"], [1])
+    assert ds.ingested == [["b"]]  # "a" has all 11 bands: never passed on, so no download links are asked for
+
+    item = types.SimpleNamespace
+    ds.groups = [[types.SimpleNamespace(items=[item(name="LC08_L1TP_042036_20150101_20200910_02_T1")])]]
+    assert ds.get_items([], None) is ds.groups
+    ds.groups = [[types.SimpleNamespace(items=[item(name="LT08_L1GT_042036_20150101_20200910_02_T2")])]]
+    with pytest.raises(AssertionError):
+        ds.get_items([], None)
+
+    usgs, aws = (json.loads((root / "cluster" / f).read_text()) for f in ("landsat_layer.json", "landsat_layer_aws.json"))
+    assert usgs["data_source"]["class_path"] == "usgs_landsat_kelp.LandsatOliTirsDay" and usgs["data_source"]["ingest"]
+    for key in ("type", "band_sets", "resampling_method", "compositing_method"):
+        assert usgs[key] == aws[key], key
+    for key in ("duration", "query_config"):
+        assert usgs["data_source"][key] == aws["data_source"][key], key
+    assert usgs["data_source"]["init_args"]["sort_by"] == aws["data_source"]["init_args"]["sort_by"] == "cloud_cover"

@@ -10,6 +10,7 @@ import rasterio
 from upath import UPath
 
 from rslearn.dataset import Dataset
+from usgs_landsat_kelp import day_oli_tirs  # cluster/ is on PYTHONPATH (env.sh)
 
 LAYER = "landsat"
 BANDS = ["B8", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B9", "B10", "B11"]
@@ -26,6 +27,10 @@ for spec in sys.argv[2:]:
           f"{len(done)} materialized")
     for i, items in enumerate(groups):
         print(f"   period {i}: {[item['name'] for item in items]}")
+        wrong = [item["name"] for item in items if not day_oli_tirs(item["name"])]
+        if wrong:
+            print(f"   period {i}: not daytime LC08/LC09: {wrong}")
+            bad += 1
     bad += not done
     for g in done:
         for f in sorted(w.get_layer_dir(LAYER, g).glob("*/geotiff.tif")):
