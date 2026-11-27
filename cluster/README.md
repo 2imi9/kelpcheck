@@ -35,6 +35,10 @@ uint8 top-k export), float32 outputs, batch 1 at prediction, and `export_maps.py
 | `slurm/00` to `06` | setup, smoke, windows, imagery, check, fit, eval (test + predict) |
 | `slurm/seed_run.sbatch` | one training run, its 2024 prediction and score (was `14_seed_run.sbatch`; scores with `python -m kelp score`) |
 | `slurm/check_package.sbatch` | checks the `kelp` package: tests, and seven steps rerun from saved inputs against the archived outputs |
+| `landsat_layer.json`, `model_tiny_l8.yaml`, `model_tiny_s2l8.yaml`, `landsat_smoke.py`, `slurm/landsat_*.sbatch` | the Landsat plan (`prereg_landsat.md`): the layer, the two new arms, and the dataset copy, smoke test, download and gate jobs |
+| `slurm/predict_years.sbatch` | trained runs on more years: predict, map with the gate and score (RUNS, YEARS, COVER_LAYER on the submit line) |
+| `slurm/independent.sbatch` | the independent-reference comparison (`prereg_independent_refs.md`): Planet and SBC LTER divers |
+| `slurm/backup_scratch_update.sbatch` | brings the /home copy of scratch up to date (new and changed files; replaced copies kept as `.pre-2026-11-27`) |
 
 The other numbered jobs (07 and 08 for scoring the first runs, 11 to 28 for the analyses) and the scripts they call
 are in `legacy/2026-11/`, as they ran; see `docs/code_map.md`. Older commands in this file name them by those paths.
@@ -54,6 +58,9 @@ Copies made on 2026-11-12, before the first purge could reach the October files:
   matched scratch. To use a copy after a purge, copy it back to the same place on scratch.
 - On the Mac, `aicr_results/2026-11-12_scratch_backup/` (7.3 GB, not in git): `runs/` and `results/`, with the same
   file counts and bytes as on AICR.
+- On 2026-11-27 the AICR copy was brought up to date (`slurm/backup_scratch_update.sbatch`, job 1932786): 668 new or
+  changed files (the NAIP census results, the Q3 outputs, two data files, the package check), every folder then matching
+  scratch. The Landsat dataset `rsl_landsat` is a fresh copy of `rsl_dataset` made the same day (job 1932787).
 
 ## Steps, each needing the owner's go-ahead
 
@@ -66,7 +73,7 @@ Mac (symlinks become real files through `--copy-links`):
 
 ```bash
 S=/private/tmp/kt_stage; mkdir -p $S/inputs; ln -sfn "<repo>" $S/thesis
-ln -sf ~/Downloads/Santa_Barbara_Kelp_Q2_Tiny_1280m_p4.zip "$HOME/Downloads/Santa_Barbara_Kelp_Q2_Tiny_1280m_p4--04-01-2026--06-30-2026--SBC_Kelp_Coast_(Conception_to_Ventura).zip" "<repo>/Santa_Barbara_Kelp_Q2_Tiny_1280m_p4--04-01-2024--06-30-2024.zip" $S/inputs/
+ln -sf ~/Downloads/Santa_Barbara_Kelp_Q2_Tiny_1280m_p4.zip "$HOME/Downloads/Santa_Barbara_Kelp_Q2_Tiny_1280m_p4--04-01-2026--06-30-2026--SBC_Kelp_Coast_(Conception_to_Ventura).zip" "<repo>/data/raw/studio/Santa_Barbara_Kelp_Q2_Tiny_1280m_p4--04-01-2024--06-30-2024.zip" $S/inputs/
 rsync -a --copy-links --exclude 'thesis/.venv' --exclude 'thesis/data/raw' --exclude '__pycache__' --exclude '.DS_Store' $S/ aicr:/scratch/qi_zim_neu/kelp_thesis/stage/
 ```
 

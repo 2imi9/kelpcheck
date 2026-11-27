@@ -31,6 +31,9 @@ COMMANDS = {
     "census-estimate": ("kelp.handlabels.census_estimate", [], "new (amendment 4)"),
     "q3": ("kelp.q3", [], "new (prereg_Q3_sst.md)"),
     "q3-calibration": ("kelp.q3_calibration", [], "new (exploratory_q3_calibration.md)"),
+    "seed-summary": ("kelp.seeds", [], "18_seed_summary.py"),
+    "landsat": ("kelp.landsat", [], "new (prereg_landsat.md)"),
+    "independent": ("kelp.independent", [], "new (prereg_independent_refs.md)"),
 }
 
 

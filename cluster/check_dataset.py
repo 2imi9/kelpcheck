@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Gate between data and training: Sentinel-2 item groups per window, unfinished groups, zeros and ones per band.
+"""Gate between data and training: item groups of one imagery layer (Sentinel-2 by default, or Landsat) per window, unfinished groups, zeros and ones per band.
 
 --retag-short renames split -> short_<split> for fully materialized label_q2 and q2c_* windows for which prepare found fewer
 than 3 periods (Studio used min_matches 3, so those windows were not in its training either), and undoes a stale tag. A value of 1 marks a dark pixel that an
@@ -16,16 +16,20 @@ from upath import UPath
 
 from rslearn.dataset import Dataset
 
-LAYER = "sentinel2_l2a"
-BANDS = ["B02", "B03", "B04", "B08", "B05", "B06", "B07", "B8A", "B11", "B12", "B01", "B09"]
+BANDS_OF = {"sentinel2_l2a": ["B02", "B03", "B04", "B08", "B05", "B06", "B07", "B8A", "B11", "B12", "B01", "B09"],
+            "landsat": ["B8", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B9", "B10", "B11"]}
 ap = argparse.ArgumentParser()
 ap.add_argument("--root", required=True)
 ap.add_argument("--workers", type=int, default=8)
 ap.add_argument("--retag-short", action="store_true")
 ap.add_argument("--zeros", action="store_true")
 ap.add_argument("--allow-holes", action="store_true")
+ap.add_argument("--layer", choices=sorted(BANDS_OF), default="sentinel2_l2a")
 ap.add_argument("--groups", nargs="+", help="check only these window groups (default: all)")
 a = ap.parse_args()
+LAYER, BANDS = a.layer, BANDS_OF[a.layer]
+# The short_ tags come from Sentinel-2 and define every arm's training set, so another layer never retags them.
+assert not (a.retag_short and LAYER != "sentinel2_l2a"), "--retag-short is for the Sentinel-2 layer only"
 windows = Dataset(UPath(a.root)).load_windows(groups=a.groups, show_progress=True, workers=a.workers)
 ngroups, holes, unfinished, unprepared, retagged = defaultdict(Counter), [], [], [], Counter()
 zeros = defaultdict(lambda: np.zeros(len(BANDS), np.int64))
@@ -41,7 +45,8 @@ for w in windows:
     ngroups[w.group][len(done)] += 1
     if len(done) < prepared:
         unfinished.append(f"{w.group}/{w.name}")
-    if w.group.startswith("predict_") and not done:
+    # Landsat: a training window without it would drop out of the Landsat arms only, so it fails the gate too.
+    if (w.group.startswith("predict_") or LAYER != "sentinel2_l2a") and not done:
         holes.append(f"{w.group}/{w.name}")
     split = w.options.get("split", "")
     # "Short" is decided by what prepare found (fewer than 3 periods exist), never by unfinished materialize work,
@@ -65,7 +70,7 @@ for w in windows:
                 empty[w.group] += int((arr == 0).all(0).sum())
                 pixels[w.group] += arr.shape[1] * arr.shape[2]
 for g in sorted(ngroups):
-    print(g, "windows by number of S2 groups:", dict(sorted(ngroups[g].items())))
+    print(g, f"windows by number of {LAYER} groups:", dict(sorted(ngroups[g].items())))
     if a.zeros and pixels[g]:
         print("   share == 0:", {b: round(int(v) / pixels[g], 6) for b, v in zip(BANDS, zeros[g])})
         print("   share == 1:", {b: round(int(v) / pixels[g], 6) for b, v in zip(BANDS, ones[g])})
@@ -76,5 +81,5 @@ if unprepared:
 if unfinished:
     print(f"{len(unfinished)} windows have unfinished groups, rerun 03 for them:", unfinished[:20])
 if holes:
-    print(f"{len(holes)} prediction windows have no S2 data:", holes[:20])
+    print(f"{len(holes)} windows have no {LAYER} data:", holes[:20])
 sys.exit(1 if unprepared or unfinished or (holes and not a.allow_holes) else 0)

@@ -34,6 +34,7 @@ ap.add_argument("--aoi", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--dataset", help="rslearn dataset, to check which pixels the imagery saw")
 ap.add_argument("--group", help="window group of this year, e.g. predict_2024")
+ap.add_argument("--layer", default="sentinel2_l2a", help="imagery layer whose periods count as seeing a pixel")
 ap.add_argument("--no-gate", action="store_true")
 a = ap.parse_args()
 aoi = shapely.geometry.shape(json.load(open(a.aoi))["features"][0]["geometry"])
@@ -66,7 +67,7 @@ for epsg, half in HALF.items():
     outs = [("p_kelp", f"p_kelp_{epsg}.tif", [pk]), ("studio_style", f"kelp_{epsg}.tif", [cls, conf])]
     seen = {}
     if a.dataset:
-        periods, _, _ = coverage(a.dataset, a.group, epsg, ok.shape, tf)
+        periods, _, _ = coverage(a.dataset, a.group, epsg, ok.shape, tf, a.layer)
         seen = {str(k): int((inside & (periods == k)).sum()) for k in range(4)}
         outs.append(("periods", f"periods_{epsg}.tif", [np.where(ok, periods, np.nan).astype("float32")]))
     for sub, fname, arrs in outs:

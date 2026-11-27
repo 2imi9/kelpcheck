@@ -214,3 +214,85 @@ def test_q3_calibration_statistic_matches_the_plan_test():
     r = qc.surrogate_test(c, w, False, "phase", 19, np.random.default_rng(0))
     assert r["n_surrogates"] == 19 and round(r["p"] * 20) == pytest.approx(r["p"] * 20)
     assert qc.surrogate_p(1.0, np.array([0.2, 0.5, 1.0])) == 0.5
+
+
+def test_seed_summary_permutation_and_measures():
+    from kelp import seeds
+    assert seeds.permutation_p(np.arange(5.0), np.arange(5.0) + 10) == pytest.approx(2 / 252)  # the smallest p
+    assert seeds.permutation_p(np.ones(5), np.ones(5)) == 1.0
+    s, y = np.array([0.9, 0.8, 0.3, 0.1]), np.array([True, True, False, False])
+    m = seeds.measures(s, y, s >= 0.5, 0.5)
+    assert m["ap"] == pytest.approx(1) and m["f1_called"] == pytest.approx(1) and m["f1_at_kw"] == pytest.approx(1)
+
+
+def test_landsat_decision_and_naip():
+    from kelp import landsat as ls
+    assert ls.decide(0.01, 0.008) == "agrees with Kelpwatch more"
+    assert ls.decide(-0.01, 0.04) == "agrees with Kelpwatch less"
+    assert ls.decide(0.05, 0.2) == "no clear difference"
+    cells = {"r": pd.DataFrame({"pred": [1, np.nan, 1, 0]}, index=[10, 11, 12, 13])}
+    naip = pd.DataFrame({"station": [10, 11, 12, 13], "naip": pd.array([1, 1, None, 0], dtype="Int64")})
+    # The unlabeled cell is left out; the cell with no call counts as not matching.
+    assert ls.naip_right(cells, naip) == ({"r": 2}, {"r": 2}, 3)
+
+
+def test_landsat_scores_and_q2a():
+    from kelp import landsat as ls
+    from kelp.metrics import ABSENT, PRESENT
+    c = pd.DataFrame({"role": ["val", "val"] + ["test_far"] * 4,
+                      "label": [PRESENT, ABSENT, PRESENT, PRESENT, ABSENT, ABSENT],
+                      "prob": [0.9, 0.1, 0.8, 0.4, 0.6, 0.1], "pred": [1, 0, 1, 0, 1, 0]})
+    ok = pd.Series(True, index=c.index)
+    r = ls.scores(c, ok, "test_far")
+    # Errors are the 0.4 kelp cell and the 0.6 empty cell, the two least sure: AUC 1; the least sure 10% (1 cell)
+    # holds 1 of the 2 errors. AP: kelp at ranks 1 and 3, so (1 + 2/3) / 2.
+    assert (r["cells"], r["kelp_cells"]) == (4, 2) and r["auc_conf"] == 1.0 and r["caught10"] == 0.5
+    assert r["ap"] == pytest.approx(5 / 6) and r["f1_called"] == pytest.approx(0.5)
+    c.loc[c.role == "test_far", "label"] = ABSENT
+    assert np.isnan(ls.scores(c, ok, "test_far")["ap"])  # no kelp on the coast that year
+
+
+def test_independent_planet_classes_prf_sign_flip_and_decision():
+    from kelp import independent as ind
+    share = np.array([0.0, 0.1, 0.2, 0.6])
+    assert list(ind.planet_classes(share, 0.2)) == [0, -1, 1, 1]
+    assert list(ind.planet_classes(share, 0.0)) == [0, 1, 1, 1]  # "any": above 0
+    assert list(ind.planet_classes(share, 0.5)) == [0, -1, -1, 1]
+    r = ind.prf(np.array([1, 1, 0, 0], bool), np.array([1, 0, 1, 0], bool))
+    assert (r["tp"], r["fp"], r["fn"]) == (1, 1, 1) and r["f1"] == pytest.approx(0.5)
+    assert ind.sign_flip_p(np.ones(8)) == pytest.approx(2 / 256)  # 8 years, all one way: the smallest p
+    assert ind.sign_flip_p(np.array([1.0, -1.0])) == 1.0
+    # A direction needs both Kelpwatch comparisons below 0.05 and on the same side.
+    assert ind.decide([(0.02, 0.01), (0.01, 0.03)]) == "OlmoEarth closer to Planet"
+    assert ind.decide([(-0.02, 0.01), (-0.01, 0.03)]) == "Kelpwatch closer to Planet"
+    assert ind.decide([(0.02, 0.01), (-0.01, 0.03)]) == "no clear difference"
+    assert ind.decide([(0.02, 0.01), (0.01, 0.2)]) == "no clear difference"
+
+
+def test_independent_maps_take_three_of_five_and_both_kelpwatch_rules():
+    from kelp import independent as ind
+    idx = pd.Index([1, 2, 3, 4], name="station")
+    preds = [[1, 0, 1, 0], [1, 0, 1, 0], [0, 1, np.nan, 0], [0, 1, 1, 0], [0, 1, 1, 0]]  # per run, per cell
+    cells = {r: pd.DataFrame({"role": "test_far", "area": [300.0, 100.0, -1.0, 0.0], "pred": p}, index=idx)
+             for r, p in zip(ind.RUNS, preds)}
+    ok, kelp = ind.maps(cells)
+    assert list(ok) == [True, True, False, True]  # a missing call or a missing Kelpwatch value drops the cell
+    assert list(kelp["olmoearth"][[0, 1, 3]]) == [False, True, False]  # 2 of 5, 3 of 5, 0 of 5
+    assert list(kelp["kelpwatch_20"][[0, 1, 3]]) == [True, False, False]  # a third of the cell, 11%, none
+    assert list(kelp["kelpwatch_any"][[0, 1, 3]]) == [True, True, False]
+
+
+def test_independent_diver_measures(tmp_path):
+    from kelp import independent as ind
+    # Seasonal survey: one row per plant. Quadrat side A holds two plants (10 and 6 fronds), B none (one 0 row), C a
+    # plant with a missing count (left out whole), and an August row that is not April to June.
+    s = pd.DataFrame({"YEAR": [2020] * 6, "MONTH": [5, 5, 5, 5, 5, 8], "DATE": ["2020-05-01"] * 5 + ["2020-08-01"],
+                      "SITE": ["AQUE"] * 6, "TRANSECT": [1] * 6, "QUAD": [20] * 6,
+                      "SIDE": ["A", "A", "B", "C", "C", "A"], "FRONDS": [10, 6, 0, 4, -99999, 50], "AREA": [20] * 6})
+    s.to_csv(tmp_path / "s.csv", index=False)
+    assert ind.seasonal_fronds(tmp_path / "s.csv").loc[("AQUE", 2020)] == pytest.approx(16 / 40)  # sides A and B
+    # Standing crop: April 1.0, May no kelp (canopy share -99999, so canopy 0), June a missing share (dropped).
+    c = pd.DataFrame({"SITE": ["MOHK"] * 4, "DATE": ["2020-04-10", "2020-05-10", "2020-06-10", "2020-09-10"],
+                      "FSC_DRY": [2.0, 0.0, 4.0, 9.0], "FSC_FRACTION_CANOPY": [0.5, -99999, -99999, 1.0]})
+    c.to_csv(tmp_path / "c.csv", index=False)
+    assert ind.standing_canopy(tmp_path / "c.csv").loc[("MOHK", 2020)] == pytest.approx(0.5)  # mean of 1.0 and 0

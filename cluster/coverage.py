@@ -1,4 +1,4 @@
-"""Per-pixel Sentinel-2 coverage of one window group, pasted onto a UTM zone's 10 m grid.
+"""Per-pixel coverage by one imagery layer (Sentinel-2 by default) of one window group, pasted onto a UTM zone's 10 m grid.
 
 Shared by export_maps.py (the no-filter gate) and compare_studio.py. rslearn marks a pixel missing only when every
 band is 0, and its harmonize step clamps dark observed pixels to 1, so "any band > 0" means the period saw the pixel
@@ -28,12 +28,12 @@ def paste(dst, src, r0, c0, how):
         how(dst[rs:re, cs:ce], src[rs - r0:re - r0, cs - c0:ce - c0])
 
 
-def coverage(dataset, group, epsg, shape, tf):
+def coverage(dataset, group, epsg, shape, tf, layer="sentinel2_l2a"):
     """Periods that saw each pixel (0 to 3), the lowest band value over those periods, and the dark-pixel flag."""
     periods = np.zeros(shape, np.uint8)
     darkest = np.full(shape, NONE, np.uint16)
     dark = np.zeros(shape, bool)
-    for f in sorted(Path(dataset).glob(f"windows/{group}/*/layers/sentinel2_l2a*/*/geotiff.tif")):
+    for f in sorted(Path(dataset).glob(f"windows/{group}/*/layers/{layer}*/*/geotiff.tif")):
         with rasterio.open(f) as ds:
             if ds.crs.to_epsg() != epsg:
                 continue

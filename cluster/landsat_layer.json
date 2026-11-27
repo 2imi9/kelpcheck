@@ -1,0 +1,15 @@
+{
+  "type": "raster",
+  "band_sets": [{"bands": ["B8", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B9", "B10", "B11"],
+                 "dtype": "uint16", "nodata_value": 0}],
+  "resampling_method": "bilinear",
+  "compositing_method": "FIRST_VALID",
+  "data_source": {
+    "class_path": "rslearn.data_sources.aws_landsat.LandsatOliTirs",
+    "init_args": {"metadata_cache_dir": "cache/landsat", "sort_by": "cloud_cover"},
+    "ingest": false,
+    "duration": "90d",
+    "query_config": {"space_mode": "MOSAIC", "period_duration": "30d", "min_matches": 1, "max_matches": 3,
+                     "mosaic_compositing_overlaps": 1, "per_period_mosaic_reverse_time_order": false}
+  }
+}

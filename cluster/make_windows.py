@@ -148,7 +148,8 @@ def prediction_windows(ds, args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", required=True)
-    ap.add_argument("--labels", required=True)
+    ap.add_argument("--labels", help="Studio label CSV for the training windows (required unless --no-train)")
+    ap.add_argument("--no-train", action="store_true", help="only add prediction windows to an existing dataset")
     ap.add_argument("--group", default="label_q2", help="window group for the training windows")
     ap.add_argument("--aoi", help="sea polygon for the prediction windows; without it none are made")
     ap.add_argument("--years", type=int, nargs="+", default=list(range(2016, 2027)))
@@ -156,7 +157,10 @@ if __name__ == "__main__":
     ap.add_argument("--limit-train", type=int, default=0, help="smoke test: N tasks per split")
     ap.add_argument("--limit-predict", type=int, default=0, help="smoke test: N prediction cells")
     a = ap.parse_args()
+    if not a.no_train and not a.labels:
+        ap.error("--labels is required unless --no-train")
     d = Dataset(UPath(a.root))
-    training_windows(d, a)
+    if not a.no_train:
+        training_windows(d, a)
     if a.aoi:
         prediction_windows(d, a)

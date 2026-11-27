@@ -15,14 +15,18 @@
 # the training groups differ from the base config, BASE_YAML (default model_tiny.yaml; model_tiny_kelpf1.yaml picks
 # the checkpoint by val kelp F1). Runs are meant to go one after another: each adds its output
 # layer to the dataset config (a backup of the config is kept first) and writes predictions into predict_2024.
+# COVER_LAYER (default sentinel2_l2a) is the imagery layer whose periods the map gate counts and oe-inferencex reads as
+# conditions; the Landsat-only arm of prereg_landsat.md sets it to landsat (and DATASET to the Landsat dataset).
 set -euo pipefail
 source "$HOME/kelp_thesis/cluster/env.sh"
 : "${RUN_NAME:?set RUN_NAME}" "${SEED:?set SEED}"
 export TRAIN_GROUPS=${TRAIN_GROUPS:-label_q2}
+export COVER_LAYER=${COVER_LAYER:-sentinel2_l2a}
 BASE_YAML=${BASE_YAML:-$CODE/cluster/model_tiny.yaml}; [ -f "$BASE_YAML" ] || { echo "missing $BASE_YAML"; exit 1; }
+grep -q "layers: \\[$COVER_LAYER\\]" "$BASE_YAML" || { echo "$BASE_YAML has no $COVER_LAYER input; set COVER_LAYER"; exit 1; }
 export OUTPUT_LAYER=out_$RUN_NAME PREDICT_GROUP=predict_2024 YEARS=2024
 print_env
-echo "seed $SEED, train groups $TRAIN_GROUPS, output layer $OUTPUT_LAYER, base config $BASE_YAML"
+echo "seed $SEED, train groups $TRAIN_GROUPS, output layer $OUTPUT_LAYER, base config $BASE_YAML, dataset $DATASET, gate layer $COVER_LAYER"
 RUN_DIR=$MANAGEMENT_DIR/$PROJECT_NAME/$RUN_NAME
 [ ! -e "$RUN_DIR" ] || { echo "$RUN_DIR exists; use a new RUN_NAME"; exit 1; }
 source "$VENV/bin/activate"; export HF_HUB_OFFLINE=1
@@ -77,8 +81,9 @@ stamp score; cd "$CODE"
 AOI=$CODE/studio_upload/prediction_area_water.geojson
 IX=$PROJ/ix/$RUN_NAME/predict_2024 MAPS=$PROJ/maps/${RUN_NAME}_2024Q2
 "$THESIS_VENV/bin/oe-inferencex" from-olmoearth "$DATASET" --out "$IX" --group predict_2024 \
-  --layer "$OUTPUT_LAYER" --conditions --inputs sentinel2_l2a
-"$VENV/bin/python" cluster/export_maps.py --ix "$IX" --aoi "$AOI" --out "$MAPS" --dataset "$DATASET" --group predict_2024
+  --layer "$OUTPUT_LAYER" --conditions --inputs "$COVER_LAYER"
+"$VENV/bin/python" cluster/export_maps.py --ix "$IX" --aoi "$AOI" --out "$MAPS" --dataset "$DATASET" --group predict_2024 \
+  --layer "$COVER_LAYER"
 "$THESIS_VENV/bin/python" -m kelp score "$MAPS/studio_style" --year 2024 \
   --name "$RUN_NAME" --prob confidence --prob-scale 1 --prob-offset 0
 
