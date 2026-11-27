@@ -30,6 +30,7 @@ COMMANDS = {
     "census-sample": ("kelp.handlabels.census_sample", [], "new (amendment 4)"),
     "census-estimate": ("kelp.handlabels.census_estimate", [], "new (amendment 4)"),
     "q3": ("kelp.q3", [], "new (prereg_Q3_sst.md)"),
+    "q3-calibration": ("kelp.q3_calibration", [], "new (exploratory_q3_calibration.md)"),
 }
 
 

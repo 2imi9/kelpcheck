@@ -168,3 +168,49 @@ def test_q3_shift_test_finds_a_perfect_inverse_and_counts_shifts():
     r = q3.shift_test(-sst, sst)
     assert r["lag"] == 0 and r["rho"] == pytest.approx(-1) and r["n_shifts"] == 40 - 2 * q3.MIN_SHIFT + 1
     assert r["p"] == pytest.approx(1 / (1 + r["n_shifts"]))
+
+
+def test_q3_surrogates_keep_amplitudes_and_gaps():
+    from kelp import q3_calibration as qc
+    rng = np.random.default_rng(7)
+    w = pd.Series(np.cumsum(rng.normal(size=41)), index=pd.RangeIndex(100, 141))
+    w.iloc[[5, 30]] = np.nan
+    for kind in qc.KINDS:
+        s = qc.SURROGATES[kind](w, 6, np.random.default_rng(0))
+        assert s.shape == (6, 41) and np.isnan(s[:, [5, 30]]).all()
+        assert np.isfinite(np.delete(s, [5, 30], axis=1)).all()
+    x = qc.fill(w)
+    full = qc.phase_surrogates(pd.Series(x, index=w.index), 6, np.random.default_rng(0))
+    amp = np.abs(np.fft.rfft(full - x.mean(), axis=1))[:, 1:]
+    assert np.allclose(amp, np.abs(np.fft.rfft(x - x.mean()))[1:]) and np.allclose(full.mean(axis=1), x.mean())
+    even = x[:40]  # an even length has a Nyquist term, which must stay real
+    s = qc.phase_surrogates(pd.Series(even), 6, np.random.default_rng(1))
+    amp = np.abs(np.fft.rfft(s - even.mean(), axis=1))[:, 1:]
+    assert np.allclose(amp, np.abs(np.fft.rfft(even - even.mean()))[1:])
+    v = np.zeros(400)  # an AR(1) input with lag-1 autocorrelation near 0.6
+    e = rng.normal(size=400)
+    for t in range(1, 400):
+        v[t] = 0.6 * v[t - 1] + e[t]
+    r1 = np.corrcoef(v[:-1], v[1:])[0, 1]
+    a = qc.ar1_surrogates(pd.Series(v), 500, np.random.default_rng(2))
+    am = a - a.mean(axis=1, keepdims=True)
+    lag1 = (am[:, :-1] * am[:, 1:]).sum(axis=1) / (am ** 2).sum(axis=1)
+    assert abs(np.median(lag1) - r1) < 0.05
+
+
+def test_q3_calibration_statistic_matches_the_plan_test():
+    from kelp import q3
+    from kelp import q3_calibration as qc
+    rng = np.random.default_rng(8)
+    idx = pd.RangeIndex(q3.q(2012, 1), q3.q(2019, 4) + 1)
+    c = pd.Series(rng.normal(size=len(idx)), index=idx)
+    c.iloc[3] = np.nan
+    w = pd.Series(rng.normal(size=len(idx)) - 0.5 * c.fillna(0).to_numpy(), index=idx)
+    w.iloc[10] = np.nan
+    for drop in (False, True):
+        pos = [qc.positions(c, w, lag, drop) for lag in q3.LAGS]  # checked against q3.pairs inside
+        t = qc.max_abs_rho(c, w.to_numpy()[None, :], pos)[0]
+        assert t == pytest.approx(np.nanmax(np.abs(q3.rhos(c, w, drop))))
+    r = qc.surrogate_test(c, w, False, "phase", 19, np.random.default_rng(0))
+    assert r["n_surrogates"] == 19 and round(r["p"] * 20) == pytest.approx(r["p"] * 20)
+    assert qc.surrogate_p(1.0, np.array([0.2, 0.5, 1.0])) == 0.5
