@@ -1,10 +1,8 @@
 <p align="center">
-  <img src="./docs/figures/readme/hero.webp" width="100%" alt="A giant kelp canopy seen from above, redrawn as ASCII strokes that turn with the kelp in a seamless loop">
+  <img src="./docs/figures/readme/hero.webp" width="100%" alt="KelpCheck, in white over a giant kelp canopy seen from above, redrawn as ASCII strokes that drift with the swell in a seamless loop">
   <br>
   <sub>Animated from an aerial photo of a Macrocystis kelp forest off Monterey, California, &copy; Ralph Pace.</sub>
 </p>
-
-<h1 align="center">KelpCheck</h1>
 
 <p align="center"><strong>A giant kelp map that knows where to check.</strong></p>
 

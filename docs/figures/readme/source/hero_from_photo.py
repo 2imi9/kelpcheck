@@ -9,7 +9,8 @@ direction and length, so neighbouring patches move apart and together and the ma
 the glyphs follow the direction of whatever drifts under them, leaning the way the water carries it, and sun glints run
 across the open water. Every moving term repeats a whole number of times per loop, so the last frame flows back into
 the first. With --title, a word is cut out of the field as in living-ascii's hero (full strength inside the letters,
-dimmed outside on the left); the README uses the plain field, with no text.
+dimmed outside on the left); with --white it is set in white over the full-strength field instead (the README
+hero: Kelp/Check at 75% opacity).
 
 Source photo: aerial view of a Macrocystis kelp forest off Monterey, California, (c) Ralph Pace. It is not in git;
 pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one of the fonts named below.
@@ -17,7 +18,7 @@ pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one
 Usage: hero_from_photo.py <photo> <out.webp> [--y0 200] [--still still.png] [--title kelp] [--caption "..."]
 The README hero, from the repository root (about a minute):
     .venv/bin/python docs/figures/readme/source/hero_from_photo.py data/raw/readme/kelp_monterey_ralph_pace.webp \
-        docs/figures/readme/hero.webp
+        docs/figures/readme/hero.webp --title Kelp/Check --white --opacity 0.75
 """
 import argparse
 import math
@@ -68,7 +69,8 @@ def fields(img):
     rgb = np.asarray(Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB"), float) / 255
     lum = rgb @ np.array([0.299, 0.587, 0.114])
     gy, gx = np.gradient(gaussian_filter(lum, 1.2))
-    j11, j22, j12 = (gaussian_filter(v, 8) for v in (gx * gx, gy * gy, gx * gy))  # wide enough to follow fronds, not curls
+    # wide enough to follow fronds, not curls
+    j11, j22, j12 = (gaussian_filter(v, 8) for v in (gx * gx, gy * gy, gx * gy))
     phi = 0.5 * np.arctan2(2 * j12, j11 - j22)  # strongest gradient, image coordinates (y down)
     direction = -(phi + math.pi / 2)  # along the strands, y up
     coherence = np.sqrt((j11 - j22) ** 2 + 4 * j12 ** 2) / (j11 + j22 + 1e-9)
@@ -132,19 +134,35 @@ def font(choices, size):
     raise SystemExit(f"none of these fonts found: {choices}")
 
 
-def gain_and_text(title, caption):
-    """living-ascii's hero layout: the gain per pixel (1 inside the letters of the title, dimmed outside on the left)
-    and the static text layer. With no title the whole field is at full strength."""
+def gain_and_text(title, caption, white=False, opacity=0.75):
+    """The gain per pixel and the static text layer. With no title the whole field is at full strength. By default the
+    title is cut out of the field as in living-ascii's hero (full strength inside the letters, dimmed outside on the
+    left); with white=True it is set in white at the given opacity over the full-strength field, with a soft dark halo
+    so it reads against the kelp."""
     text = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if caption:
         ImageDraw.Draw(text).text((58, 452), caption, font=font(MONO_FONTS, 22), fill=CREAM + (235,))
     if not title:
         return np.ones((H, W, 1)), text
     mask = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask).text((40, 338), title, font=font(TITLE_FONTS, 330), fill=255, anchor="ls")
+    d = ImageDraw.Draw(mask)
+    lines = title.split("/")  # "Kelp/Check" sets two lines, as living-ascii sets "living" over "ascii"
+    if len(lines) == 1:
+        d.text((40, 338), title, font=font(TITLE_FONTS, 330), fill=255, anchor="ls")
+    else:
+        big = font(TITLE_FONTS, 188)
+        for i, line in enumerate(lines):
+            d.text((50, 22 + 184 * i), line, font=big, fill=255)
+    if white:
+        wide = np.asarray(mask.filter(ImageFilter.MaxFilter(17)).filter(ImageFilter.GaussianBlur(14)), float) / 255
+        letters = Image.new("RGBA", (W, H), (255, 255, 255, 0))
+        letters.putalpha(mask.point(lambda v: round(v * opacity)))
+        text.alpha_composite(letters)
+        return (1 - 0.35 * wide)[..., None], text
     halo = np.asarray(mask.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(6)), float) / 255
     m = np.asarray(mask, float) / 255
-    r = np.clip((np.arange(W) - 640) / 360, 0, 1)
+    start = mask.getbbox()[2] - 80  # dim behind the title, back to full strength over 360 px to its right
+    r = np.clip((np.arange(W) - start) / 360, 0, 1)
     ramp = (r * r * (3 - 2 * r))[None, :]
     outside = (0.17 + 0.83 * ramp) * (1 - 0.55 * halo * (1 - ramp))
     return (m + (1 - m) * outside)[..., None], text
@@ -156,15 +174,18 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--y0", type=int, default=200, help="top row of the 1200 x 500 crop, after scaling to 1200 wide")
     ap.add_argument("--still", help="also write one frame as a PNG")
-    ap.add_argument("--title", default="", help="a word to cut out of the field, as in living-ascii's hero (none by default)")
+    ap.add_argument("--title", default="", help="a word to cut out of the field, as in living-ascii's hero; a slash "
+                    "splits it into two lines, e.g. Kelp/Check (none by default)")
     ap.add_argument("--caption", default="", help="a line of text under it (none by default)")
+    ap.add_argument("--white", action="store_true", help="set the title in white over the field, not cut out")
+    ap.add_argument("--opacity", type=float, default=0.75, help="opacity of the white title")
     ap.add_argument("--quality", type=int, default=50, help="WebP quality")
     a = ap.parse_args()
     src = Image.open(a.photo).convert("RGB")
     src = src.resize((W, round(src.height * W / src.width)), Image.LANCZOS)
     assert MARGIN <= a.y0 and a.y0 + H + MARGIN <= src.height, "the crop and its margin must fit inside the photo"
     img = src.crop((0, a.y0 - MARGIN, W, a.y0 + H + MARGIN))
-    gain, text = gain_and_text(a.title, a.caption)
+    gain, text = gain_and_text(a.title, a.caption, a.white, a.opacity)
     out = []
     for fr in frames(img):
         im = Image.fromarray((np.clip(fr * gain, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
