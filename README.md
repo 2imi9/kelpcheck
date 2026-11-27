@@ -16,13 +16,14 @@ Channel, then tested on two coasts it never trained on.
 | Q2a: does low confidence mean an error? | Yes (AUC 0.93 to 0.99) |
 | Q2b: should a checker start with the least confident cells? | Yes. Better than NDVI in a preregistered test; no clear difference from KD |
 | Q2c: do labels from a new coast help more? | No detectable effect |
-| NAIP check: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | No clear difference (preregistered). OlmoEarth right on 42 of 100, Kelpwatch on 31, 27 little kelp |
+| NAIP check: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | No clear difference (preregistered census of all 218). OlmoEarth right on 103, Kelpwatch on 55, 60 little kelp or can't tell. Where only OlmoEarth calls kelp, NAIP shows kelp on 102 and none on 19 |
 | Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; same quarter, Spearman -0.37 to -0.50). Its p-values were too small, but a calibrated test (exploratory) still finds it on all three, p = 0.003 to 0.009. The middle stretch rests on 2014 to 2016 ([Q3](docs/q3.md)) |
 
-Every "error" here is a disagreement with Kelpwatch. In a blind check of 100 of these disagreements on aerial imagery
-(NAIP 2024), neither map was clearly closer. But where only OlmoEarth calls kelp, NAIP shows kelp on 41 of the 78
-labeled cells and none on 11. On these disagreements, a run's own confidence says little about which of its calls NAIP
-supports (AUC 0.50 to 0.62; exploratory) ([hand labels](docs/hand_labels.md)).
+Every "error" here is a disagreement with Kelpwatch. In a blind census of all 218 of these disagreements on aerial
+imagery (NAIP 2024), neither map was clearly closer overall. But where only OlmoEarth calls kelp, NAIP shows kelp on
+102 of the 180 cells and none on 19, and on the middle coast OlmoEarth is closer to NAIP. On the first 100, a run's
+own confidence says little about which of its calls NAIP supports (AUC 0.50 to 0.62; exploratory)
+([hand labels](docs/hand_labels.md)).
 
 ![Share of errors found as cells are checked, least confident first](docs/figures/confidence.png)
 
@@ -74,10 +75,8 @@ Full record: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q
    starts in 2013, so it covers the 2014 to 2016 marine heatwave for Q3, and with Sentinel-2 it about doubles the
    clear looks per quarter. But Kelpwatch is itself made from Landsat, so a Landsat-input model agrees with its labels
    by construction even more; any claim beyond Kelpwatch still needs an independent check (item 2).
-9. In progress: label all 218 disagreements on NAIP, not only the first 100 (a census;
-   `prereg_hand_labels_2024_amendment4_census.md`). It adds 118 chips, 50 decoys and 20 repeats. The 188 chips were
-   made on 2026-11-26 (AICR job 1922450, chip set `94231a9bf0fdcbbb`) and are in `hand_labels/census/chips/`; next,
-   label them on `hand_labels/census/label.html`.
+9. Done (AICR job 1933880): all 218 disagreements labeled on NAIP (a census;
+   `prereg_hand_labels_2024_amendment4_census.md`); no clear difference overall. See [hand labels](docs/hand_labels.md).
 
 <details>
 <summary>Frozen files and their SHA-256</summary>

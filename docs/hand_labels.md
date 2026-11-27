@@ -1,4 +1,4 @@
-# Hand labels on NAIP 2024 (AICR jobs 1682812, 1731043 and 1734047)
+# Hand labels on NAIP 2024 (AICR jobs 1682812, 1731043, 1734047 and the census, 1933880)
 
 Moved from the README as written.
 
@@ -93,6 +93,54 @@ only 11. Where only Kelpwatch calls kelp, NAIP shows Kelp on 20 of 22. So the di
 errors in Q2 include many cells where NAIP shows canopy that Kelpwatch calls none, and OlmoEarth's own misses are real.
 The 27 Little kelp cells, counted against both maps, are what keep the main interval wide. One labeler, one NAIP
 snapshot per place.
+
+## Census of all 218 disagreements (amendment 4, AICR job 1933880, 2026-11-27)
+
+Plan: `prereg_hand_labels_2024_amendment4_census.md`. The 188 new chips (118 disagreements, 50 new decoys, 20 repeats)
+were labeled blind by the same labeler in one pass on 2026-11-27 (41 minutes); the labels are
+`hand_labels/census/labels_94231a9bf0fdcbbb.csv`, committed before the run (commit 01533c3). Every hash check
+passed. The log and `results.json` are in `aicr_results/2026-11-27_census_estimate/`.
+
+Main measure and decision: **no clear difference.** Of all 218 disagreements, OlmoEarth matches NAIP on 103,
+Kelpwatch on 55, and 60 are `?` (54 Little kelp, 6 Can't tell). Counting every `?` for one map and then the other,
+the difference in accuracy over the 9,926 kept cells, OlmoEarth minus Kelpwatch, lies between -0.12 and +1.09 points.
+The lower bound is just below 0, so the rule names neither map. oe-inferencex 1.20.1 gives the same bounds.
+
+Also reported, with no decision attached:
+
+| Part | Disagreements | OlmoEarth right | Kelpwatch right | `?` | Difference, OlmoEarth minus Kelpwatch |
+|---|---|---|---|---|---|
+| Only OlmoEarth calls kelp | 180 | 102 | 19 | 59 | +0.24 to +1.43 points (over 9,926 cells) |
+| Only Kelpwatch calls kelp | 38 | 1 | 36 | 1 | -0.36 to -0.34 points (over 9,926 cells) |
+| Middle coast | 130 | 79 | 24 | 27 | +0.57 to +1.66 points (over its 4,928 cells) |
+| Far coast | 88 | 24 | 31 | 33 | -0.80 to +0.52 points (over its 4,998 cells) |
+
+- Base runs, right on the 218 (a `?` counted wrong, then right): ts_base_0 105 to 165, ts_base_1 105 to 165,
+  ts_base_2 94 to 154, ts_base_3 114 to 174, ts_base_4 92 to 152.
+- Classes, all 218: Kelp 138, Little kelp 54, No kelp 20, Can't tell 6. The first 100 and the new 118 read alike
+  (Kelp 61 and 77, No kelp 12 and 8, `?` 27 and 33).
+- New decoys: a clear label matches the class both maps give on 42 of 43 (98%; the flag is below 80%).
+- Repeats: the same class on 19 of 20 (one Kelp became Little kelp). The repeats are the same images as before, so
+  this is an upper bound on how consistent the labeling is.
+- Near a class line: 18 of the 218 (17 of them where only OlmoEarth calls kelp). With those moved to `?`: OlmoEarth
+  94, Kelpwatch 52, `?` 72, and -0.30 to +1.15 points, so borderline marking does not change the answer.
+- Marking of the 188 new chips (amendments 2 and 3):
+
+| Stratum | Chips | With a picked color | White share, mean | Canopy share of visible, median | Changed by hand, median | Color marking alone gives another class |
+|---|---|---|---|---|---|---|
+| OlmoEarth kelp, Kelpwatch none | 102 | 79 | 0.7% | 30% | 0 px | 20 |
+| Kelpwatch kelp, OlmoEarth none | 16 | 15 | 0% | 90% | 0 px | 1 |
+| Decoys, both kelp | 25 | 20 | 0% | 98% | 0 px | 5 |
+| Decoys, both none | 25 | 5 | 2.4% | 0% | 0 px | 4 |
+| Repeats | 20 | 15 | 0.1% | 34% | 0 px | 3 |
+
+Reading: by the preregistered rule, NAIP does not show either map as closer over all the disagreements, because the
+60 `?` cells, almost all Little kelp where only OlmoEarth calls kelp, could fall either way. The parts are clearer than
+in the first 100. Where only OlmoEarth calls kelp, NAIP shows Kelp on 102 cells and No kelp on 19: most of these
+"errors" against Kelpwatch are canopy Kelpwatch misses. Where only Kelpwatch calls kelp, NAIP shows Kelp on 36 of 37
+clear cells: OlmoEarth's misses are real, but there are only 38 such cells. On the middle coast OlmoEarth is closer
+to NAIP even with every `?` counted against it; on the far coast neither map is. Limits: one labeler, one NAIP
+snapshot (2024), and one OlmoEarth map (kelp where at least 3 of the 5 base runs call kelp in 2024).
 
 ## Exploratory: does a run's confidence find its NAIP errors? (README item 7, AICR job 1734047, 2026-11-09)
 
