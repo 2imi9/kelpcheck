@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """README hero from a photo, after living-ascii (github.com/yusen-dev/living-ascii, MIT).
 
-The photo is rebuilt as a field of 5 x 7 stroke glyphs: every cell takes the direction the image's texture runs at that
-point (a structure tensor) and the cell's own colour, and picks one of 32 glyphs (8 angles x 4 weights, each weight
-lighting the same number of pixels at every angle). The angles then sway in waves that sweep across the frame, so the
-glyphs turn with the kelp beneath them; every moving term repeats a whole number of times per loop, so the last frame
-flows back into the first. With --title, a word is cut out of the field as in living-ascii's hero (full strength inside
-the letters, dimmed outside on the left); the README uses the plain field, with no text.
+The photo is rebuilt as a field of 5 x 7 stroke glyphs: every cell takes the colour and the texture direction (a
+structure tensor) of the photo under it and picks one of 32 glyphs (8 angles x 4 weights, each weight lighting the same
+number of pixels at every angle). To make the canopy float rather than turn in place, the photo itself flows under the
+grid: each point moves on a small orbit, as kelp does under a passing swell, from three crossing swells of different
+direction and length, so neighbouring patches move apart and together and the mats flex. Kelp moves more than water,
+the glyphs follow the direction of whatever drifts under them, leaning the way the water carries it, and sun glints run
+across the open water. Every moving term repeats a whole number of times per loop, so the last frame flows back into
+the first. With --title, a word is cut out of the field as in living-ascii's hero (full strength inside the letters,
+dimmed outside on the left); the README uses the plain field, with no text.
 
 Source photo: aerial view of a Macrocystis kelp forest off Monterey, California, (c) Ralph Pace. It is not in git;
 pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one of the fonts named below.
 
 Usage: hero_from_photo.py <photo> <out.webp> [--y0 200] [--still still.png] [--title kelp] [--caption "..."]
-The README hero, from the repository root (about 30 s):
+The README hero, from the repository root (about a minute):
     .venv/bin/python docs/figures/readme/source/hero_from_photo.py data/raw/readme/kelp_monterey_ralph_pace.webp \
         docs/figures/readme/hero.webp
 """
@@ -21,12 +24,15 @@ import math
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 W, H = 1200, 500  # composed frame; saved at 960 x 400, the width GitHub shows
+MARGIN = 30  # rows of photo kept above and below the crop, so drifting cells near the edge still see real kelp
 CW, CH = 5, 7  # glyph cell
-N_FRAMES, FPS = 48, 12  # a 4 s loop
+N_FRAMES, FPS = 64, 16  # a 4 s loop
 WEIGHTS = (5, 7, 10, 14)  # pixels lit per glyph, light to heavy (of 35)
+SATURATION, VALUE = 1.4, 1.1  # the glyph field reads duller than the photo without a lift
+DRIFT_WATER, DRIFT_KELP = 3.0, 14.0  # orbit radius in pixels
 # (path, index in the collection): macOS system fonts first, as living-ascii uses, then common Linux ones
 TITLE_FONTS = [("/System/Library/Fonts/Avenir Next.ttc", 8), ("/usr/share/fonts/urw-base35/NimbusSans-Bold.otf", 0)]
 MONO_FONTS = [("/System/Library/Fonts/Menlo.ttc", 0), ("/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono.ttf", 0)]
@@ -52,55 +58,69 @@ def glyphs():
     return out
 
 
-def texture(img):
-    """Per cell: texture direction (radians, mod pi, y up), its coherence (0 to 1), mean colour, luminance and a
-    smooth large-scale brightness used to set where the waves arrive early or late."""
-    rgb = np.asarray(img, float) / 255
+def fields(img):
+    """Full-resolution fields to sample from: colour (lifted, and blurred to a cell's mean), the texture direction as a
+    doubled-angle vector weighted by its coherence (y up), luminance, how much a pixel is kelp rather than water, and a
+    smooth large-scale brightness that sets where the swells arrive early or late."""
+    hsv = np.asarray(img.convert("HSV"), float)
+    hsv[..., 1] = np.clip(hsv[..., 1] * SATURATION, 0, 255)
+    hsv[..., 2] = np.clip(hsv[..., 2] * VALUE, 0, 255)
+    rgb = np.asarray(Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB"), float) / 255
     lum = rgb @ np.array([0.299, 0.587, 0.114])
     gy, gx = np.gradient(gaussian_filter(lum, 1.2))
-    j11, j22, j12 = (gaussian_filter(v, 6) for v in (gx * gx, gy * gy, gx * gy))
-    hc, wc = H // CH + 1, W // CW
-    cy = (np.arange(hc) * CH + CH // 2).clip(0, H - 1)
-    cx = np.arange(wc) * CW + CW // 2
-    J11, J22, J12 = (v[np.ix_(cy, cx)] for v in (j11, j22, j12))
-    phi = 0.5 * np.arctan2(2 * J12, J11 - J22)  # strongest gradient, image coordinates (y down)
+    j11, j22, j12 = (gaussian_filter(v, 8) for v in (gx * gx, gy * gy, gx * gy))  # wide enough to follow fronds, not curls
+    phi = 0.5 * np.arctan2(2 * j12, j11 - j22)  # strongest gradient, image coordinates (y down)
     direction = -(phi + math.pi / 2)  # along the strands, y up
-    coherence = np.sqrt((J11 - J22) ** 2 + 4 * J12 ** 2) / (J11 + J22 + 1e-9)
-    pad = np.pad(rgb, ((0, hc * CH - H), (0, 0), (0, 0)), mode="edge")
-    colour = pad.reshape(hc, CH, wc, CW, 3).mean(axis=(1, 3))
-    big = gaussian_filter(lum, 40)[np.ix_(cy, cx)]
-    return direction, coherence, colour, colour @ np.array([0.299, 0.587, 0.114]), big
+    coherence = np.sqrt((j11 - j22) ** 2 + 4 * j12 ** 2) / (j11 + j22 + 1e-9)
+    r, b = rgb[..., 0], rgb[..., 2]
+    kelp = gaussian_filter(np.clip((r - b) / (r + b + 1e-6) * 2.5 + 0.5, 0, 1), 6)
+    return {"r": gaussian_filter(rgb[..., 0], 1.5), "g": gaussian_filter(rgb[..., 1], 1.5),
+            "b": gaussian_filter(rgb[..., 2], 1.5), "c2": coherence * np.cos(2 * direction),
+            "s2": coherence * np.sin(2 * direction), "lum": gaussian_filter(lum, 1.5), "kelp": kelp,
+            "big": gaussian_filter(lum, 40)}
 
 
 def frames(img):
     g = glyphs()
-    direction, coh, colour, lum, big = texture(img)
-    hc, wc = direction.shape
-    # Where the texture is weak (open water) the strokes lean with the mean drift of the canopy instead.
-    v = coh[..., None] * np.stack([np.cos(2 * direction), np.sin(2 * direction)], -1)
-    mean = v.reshape(-1, 2).sum(0)
-    base = 0.5 * np.arctan2(v[..., 1] + (1 - coh) * mean[1] / np.abs(mean).sum(),
-                            v[..., 0] + (1 - coh) * mean[0] / np.abs(mean).sum())
-    weight = np.clip((np.argsort(np.argsort(lum, axis=None)).reshape(lum.shape) * len(WEIGHTS)) // lum.size,
-                     0, len(WEIGHTS) - 1)
+    f = fields(img)
+    hc, wc = H // CH + 1, W // CW
     yy, xx = np.mgrid[0:hc, 0:wc]
-    u, w = xx / wc, yy / hc
-    lag = 2 * math.pi * (big - big.mean()) / (np.ptp(big) + 1e-9)  # sub-groups turn at their own moments
-    amp = 0.18 + 0.32 * coh  # kelp turns more than water
-    ink = np.clip(colour * 1.35, 0, 1)
-    paper = colour * 0.28
+    y0, x0 = yy * CH + CH / 2 + MARGIN, xx * CW + CW / 2.0  # cell centres in the margined photo
+    sample = lambda name, y, x: map_coordinates(f[name], [y, x], order=1, mode="nearest")
+    kelp, big = sample("kelp", y0, x0), sample("big", y0, x0)
+    lag = 2 * math.pi * (big - big.mean()) / (np.ptp(big) + 1e-9)  # sub-groups ride the swell at their own moments
+    radius = DRIFT_WATER + (DRIFT_KELP - DRIFT_WATER) * kelp
+    weight_cut = np.quantile(sample("lum", y0, x0), [0.25, 0.5, 0.75])
+    mc, ms = f["c2"].mean(), f["s2"].mean()  # the canopy's mean direction, for water with no texture of its own
+    u, w = x0 / W, (y0 - MARGIN) / H
     for t in range(N_FRAMES):
         p = 2 * math.pi * t / N_FRAMES
-        sway = (0.6 * np.sin(2 * math.pi * (1.0 * u + 0.35 * w) - p + 0.5 * lag)
-                + 0.3 * np.sin(2 * math.pi * (0.4 * u - 0.8 * w) - 2 * p + lag)
-                + 0.1 * np.sin(p))  # turning waves, drifting sub-groups, and a slow lean of the whole field
-        angle = (base + amp * sway) % math.pi
-        light = 1 + 0.15 * np.cos(2 * (angle - 0.6)) * (0.5 + 0.5 * np.sin(2 * math.pi * (u - w) - p))  # glints
+        a1 = 2 * math.pi * (1.3 * u + 0.6 * w) - p + 0.6 * lag  # main swell, from the left
+        a2 = 2 * math.pi * (-0.7 * u + 1.6 * w) - 2 * p + lag + 1.1  # a cross swell, twice as fast
+        a3 = 2 * math.pi * (2.9 * u - 2.1 * w) - p + 2.0  # short chop
+        dx = radius * (0.65 * np.sin(a1) + 0.25 * np.sin(a2)) + 1.5 * np.sin(a3)
+        dy = radius * (0.45 * np.cos(a1) + 0.35 * np.cos(a2)) + 1.5 * np.cos(a3)  # orbits, not a shove
+        y, x = y0 - dy, x0 - dx  # what drifts into this cell
+        col = np.stack([sample(c, y, x) for c in "rgb"], -1)
+        c2, s2, k = sample("c2", y, x), sample("s2", y, x), sample("kelp", y, x)
+        coh = np.hypot(c2, s2)
+        # Fronds stream with the water: lean the texture direction toward the way this patch is moving now.
+        vx = radius * (0.65 * np.cos(a1) + 0.5 * np.cos(a2)) + 1.5 * np.cos(a3)
+        vy = -radius * (0.45 * np.sin(a1) + 0.7 * np.sin(a2)) - 1.5 * np.sin(a3)
+        flow = np.arctan2(vy, vx)  # y up, like the texture direction
+        lean = 0.3 + 0.3 * k  # water ripples run with the swell too
+        base = 0.5 * np.arctan2(s2 + (1 - coh) * ms + lean * np.sin(2 * flow),
+                                c2 + (1 - coh) * mc + lean * np.cos(2 * flow))
+        angle = (base + (0.10 + 0.20 * k) * (0.7 * np.sin(a1) + 0.3 * np.sin(a2))) % math.pi  # bend with the swell
+        weight = np.digitize(sample("lum", y, x), weight_cut)
+        glint = (1 - k) * np.clip(np.sin(2 * math.pi * (3.1 * u + 1.7 * w) - p)
+                                  * np.sin(2 * math.pi * (-2.3 * u + 2.9 * w) - 2 * p), 0, 1) ** 3
+        light = 1 + 0.6 * glint + 0.12 * k * np.cos(2 * (angle - 0.6))
         idx = np.rint(angle / (math.pi / 8)).astype(int) % 8 * len(WEIGHTS) + weight
         mask = g[idx].transpose(0, 2, 1, 3).reshape(hc * CH, wc * CW)
-        col = np.repeat(np.repeat(np.clip(ink * light[..., None], 0, 1), CH, 0), CW, 1)
-        bg = np.repeat(np.repeat(paper, CH, 0), CW, 1)
-        yield np.where(mask[..., None], col, bg)[:H]
+        ink = np.repeat(np.repeat(np.clip(col * 1.22 * light[..., None], 0, 1), CH, 0), CW, 1)
+        paper = np.repeat(np.repeat(col * 0.42, CH, 0), CW, 1)
+        yield np.where(mask[..., None], ink, paper)[:H]
 
 
 def font(choices, size):
@@ -138,21 +158,23 @@ def main():
     ap.add_argument("--still", help="also write one frame as a PNG")
     ap.add_argument("--title", default="", help="a word to cut out of the field, as in living-ascii's hero (none by default)")
     ap.add_argument("--caption", default="", help="a line of text under it (none by default)")
+    ap.add_argument("--quality", type=int, default=50, help="WebP quality")
     a = ap.parse_args()
     src = Image.open(a.photo).convert("RGB")
     src = src.resize((W, round(src.height * W / src.width)), Image.LANCZOS)
-    img = src.crop((0, a.y0, W, a.y0 + H))
+    assert MARGIN <= a.y0 and a.y0 + H + MARGIN <= src.height, "the crop and its margin must fit inside the photo"
+    img = src.crop((0, a.y0 - MARGIN, W, a.y0 + H + MARGIN))
     gain, text = gain_and_text(a.title, a.caption)
     out = []
-    for f in frames(img):
-        im = Image.fromarray((np.clip(f * gain, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
+    for fr in frames(img):
+        im = Image.fromarray((np.clip(fr * gain, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
         im.alpha_composite(text)
         out.append(im.convert("RGB"))
     if a.still:
         out[0].save(a.still)
-    small = [f.resize((960, 400), Image.LANCZOS) for f in out]
+    small = [fr.resize((960, 400), Image.LANCZOS) for fr in out]
     small[0].save(a.out, "WEBP", save_all=True, append_images=small[1:], duration=round(1000 / FPS), loop=0,
-                  quality=45, method=6)
+                  quality=a.quality, method=6)
     print(len(small), "frames ->", a.out)
 
 
