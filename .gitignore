@@ -10,6 +10,7 @@ Santa_Barbara_Kelp_Q2_Tiny_*
 # The blind labeling chips (the key stays on AICR)
 hand_labels/chips/
 hand_labels/census/chips/
+hand_labels/naip2022/chips/
 
 # Local drafts, not in git
 private/
