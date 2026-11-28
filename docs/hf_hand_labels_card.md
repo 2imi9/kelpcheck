@@ -1,0 +1,128 @@
+---
+pretty_name: KelpCheck hand labels on NAIP
+license: other
+license_name: not-chosen-yet
+size_categories:
+- n<1K
+task_categories:
+- image-classification
+- image-segmentation
+tags:
+- remote-sensing
+- kelp
+- naip
+- aerial-imagery
+- santa-barbara-channel
+configs:
+- config_name: naip2024_first
+  data_files: naip2024_first/labels_830c1342a72bfe59.csv
+- config_name: naip2024_census
+  data_files: naip2024_census/labels_94231a9bf0fdcbbb.csv
+- config_name: naip2022
+  data_files: naip2022/labels_7e6cda86e4f79144.csv
+---
+
+# KelpCheck hand labels on NAIP
+
+Hand labels of floating giant kelp canopy on NAIP aerial images (0.6 m) in the Santa Barbara Channel, made for the
+KelpCheck project. Each chip is centred on one 30 m cell where a kelp map from OlmoEarth (a Sentinel-2 model
+fine-tuned on Kelpwatch labels) and Kelpwatch disagree in the second quarter (April to June) of a year, plus decoy
+cells where the two maps agree. One labeler (the author) marked the canopy pixels in each cell without seeing either
+map's call, the chip's stratum, or any other information about the cell.
+
+The dataset is private for now. No license has been chosen yet.
+
+## The three sets
+
+| Folder | NAIP year | Chips | What they are | Protocol |
+|---|---|---|---|---|
+| `naip2024_first/` | 2024 | 150 (ids `H001` on) | A sample of 100 of the 218 disagreements of 2024 Q2, with 50 decoys | `prereg_hand_labels_2024.md`, amendments 1 to 3 |
+| `naip2024_census/` | 2024 | 188 (ids `C001` on) | The other 118 disagreements of 2024 Q2 (a census with the first set), 50 new decoys and 20 repeats of first-set chips | amendment 4 |
+| `naip2022/` | 2022 | 216 (ids `Y001` on) | All 166 disagreements of 2022 Q2 (a census) and 50 decoys | `prereg_hand_labels_2022.md` |
+
+The protocols are in `protocols/`. Each was frozen before its chips were made.
+
+## Files
+
+Each set folder holds:
+
+- `labels_<set>.csv`: the labels as saved by the labeling page. `<set>` is the first 16 hex digits of the SHA-256 of the
+  set's PNGs joined in `chips/index.js` order, so a label file names the exact chips it was made on.
+- `key.csv`: what the labeler did not see, one row per chip.
+- `chips/`: the chips as PNGs, and `index.js` with the chip order and the set id.
+- `naip2022/` also has `quads.csv` (the NAIP quarter-quads used, with dates and footprints) and `summary.json` (the
+  chip job's counts and the display stretch).
+
+`tools/label.html` is the labeling page. It expects the chips in a `chips/` folder next to it, with `chips/data/`
+holding each PNG as base64 JavaScript, which is not included here.
+
+### Chips
+
+Each PNG has two panels of 500 × 500 pixels (300 m at 0.6 m), 12 pixels apart: true color on the left and color
+infrared (near-infrared, red, green) on the right. The 30 m cell (50 × 50 pixels) in the middle is outlined in yellow.
+The colors are stretched for display, as each protocol says. In 2022 a pixel with no NAIP would be grey; no
+2022 chip has any.
+
+### Label columns
+
+| Column | Meaning |
+|---|---|
+| `id` | Chip id |
+| `label` | `kelp`, `little` (little kelp), `none` (no kelp) or `cant` (can't tell) |
+| `kelp_px` | Canopy pixels in the cell (of 2500) |
+| `white_px` | White pixels in the cell (glare or foam: red, green and blue all at least 150 on the display), which count as neither |
+| `picks` | The canopy colors the labeler clicked, `r g b n` display values 0 to 255, picks separated by vertical bars |
+| `tolerance` | The color distance (over the four values) within which a pixel counts as a picked color |
+| `color_px` | Cell pixels marked by the picked colors alone |
+| `changed_px` | Cell pixels the labeler changed by hand after the color marking |
+| `labeled_at` | When the chip was marked done or last changed (UTC) |
+| `mask` | 2500 digits, 1 = canopy, row by row from the cell's north-west corner |
+| `white_mask` | The same layout, 1 = white |
+
+The class follows from the pixels. With v the cell's pixels that are not white: `cant` if v is under half the cell,
+else `kelp` if the canopy is at least 20% of v, `none` if it is under 1% of v, and `little` in between. The labeler
+could also mark a chip `cant` by hand.
+
+### Key columns
+
+| Column | Meaning |
+|---|---|
+| `id` | Chip id |
+| `station` | The cell's id in the project's 30 m grid |
+| `coast` | `middle` or `far`, the two test stretches of coast |
+| `stratum` | `disagree`, `decoy_kelp` (both maps kelp), `decoy_none` (both maps none) or `repeat` (census set only) |
+| `pairs_row` / `first_id` | The cell's row in the job's list of disagreements, -1 for a decoy (first set and 2022), or the first-set chip a census chip repeats |
+| `olmoearth` | OlmoEarth's call for the quarter: 1 = kelp, where at least 3 of the 5 base runs call kelp |
+| `kelpwatch` | Kelpwatch's call for the quarter: 1 = kelp |
+| `ts_base_0` to `ts_base_4` | Each of the 5 OlmoEarth base runs' call |
+| `x`, `y` | Cell centre, EPSG:32611 (UTM zone 11N), metres |
+| `lon`, `lat` | Cell centre, WGS84 |
+| `exposure_dates` (2024) / `quad_dates` (2022) | NAIP flight date(s) under the chip |
+| `quads_used`, `grey_px` (2022) | The NAIP quarter-quad(s) the chip was read from, and its pixels with no NAIP |
+
+## What the labels found
+
+Where the two maps disagree, which one matches NAIP (each `?` counted both ways):
+
+- 2024 Q2, all 218 disagreements: no clear difference. OlmoEarth right on 103, Kelpwatch on 55, 60 little kelp or
+  can't tell. Most disagreements were canopy only OlmoEarth mapped.
+- 2022 Q2, all 166 disagreements: Kelpwatch closer. OlmoEarth right on 17, Kelpwatch on 129, 20 little kelp or can't
+  tell. Most disagreements were canopy only Kelpwatch mapped, and NAIP shows kelp on 128 of those 135 cells.
+
+Decoys matched the class both maps give on 42 of 42 clear first-set decoys, 42 of 43 census decoys and 34 of 36 2022
+decoys. The 20 repeats got the same class 19 times.
+
+## Limits
+
+One labeler; one NAIP snapshot per place and year (late May to June 2024, mid-May 2022), so NAIP shows one day of a
+quarter; little kelp is hard to call at 0.6 m; and the chips are only where the two maps disagree, plus decoys, so the
+labels are not a random sample of the coast.
+
+## Sources
+
+- NAIP imagery: USDA Farm Production and Conservation Business Center. 2024 from USDA's NAIP image service; 2022 from
+  Microsoft Planetary Computer (collection `naip`).
+- Kelpwatch: kelpwatch.org (Landsat-based kelp canopy).
+- OlmoEarth: Ai2's OlmoEarth Tiny, fine-tuned by the author on Sentinel-2 with Kelpwatch labels.
+
+Author: Ziming Qi (KelpCheck).
