@@ -422,3 +422,22 @@ def test_naip2022_warp_copies_values_and_leaves_outside_zero():
     inside = a[:, :, 125:].copy()
     inside[:, 250, 300] = 77
     assert (inside == 77).all()
+
+
+def test_naip2022_scenes_square_mean_window_and_groups():
+    from rasterio.transform import from_origin
+
+    from kelp.handlabels import naip2022_scenes as sc
+    arr = np.zeros((2, 10, 10), dtype=np.uint16)
+    arr[0] = np.arange(10)[None, :] + 1  # band 0: column + 1
+    arr[1] = (np.arange(10)[:, None] + 1) * 10  # band 1: (row + 1) * 10, row 0 the north edge
+    tf = from_origin(1000.0, 2000.0, 10, 10)  # x 1000 to 1100, y 1900 to 2000
+    v = sc.square_mean(arr, tf, 1050.0, 1950.0)  # columns and rows 3.5 to 6.5: weights 0.5, 1, 1, 0.5
+    assert v[0] == pytest.approx(5.5) and v[1] == pytest.approx(55.0)
+    assert sc.square_mean(arr, tf, 1050.0, 1975.0)[1] == pytest.approx(30.0)  # rows 1 to 3, values 20 to 40
+    assert sc.square_mean(arr, tf, 1005.0, 1950.0) is None  # reaches past the west edge
+    arr[:, 5, 5] = 0
+    assert sc.square_mean(arr, tf, 1050.0, 1950.0) is None  # touches a pixel with every band 0
+    assert sc.window_name(11, 1280 * 3 + 5, 1280 * 7 + 1279.9) == "z11_3_7"
+    assert [sc.group_of(k, o) for k, o in ((1, True), (1, False), (0, True), (0, False), (-1, True))] == \
+        ["both_kelp", "missed", "oe_only", "both_none", None]
