@@ -10,7 +10,7 @@ Input:  data/processed/predictions/<run>_<year>Q2_cells.csv   python -m kelp sco
         --first, --census, --first-labels, --labels           the 2024 census (amendment 2): the two chip jobs'
                                                               result folders and their label files
         --chips-2022, --labels-2022                            the 2022 census: its chip job's folder and labels
-        --dataset (default $PROJ/rsl_landsat)                  the prediction windows, for the Landsat looks
+        --dataset (default $PROJ/rsl_landsat)                  the prediction and label_q2 windows, for the Landsat looks
         data/processed/predictions/<run>_2022Q2_cells.csv      amendment 2: ls_s2_*, ls_s2l8_*, ls_l8_*, ts_base_*
         data/processed/habitat_cells.csv                       the stretch of each cell
 Output: outputs/landsat/results.json        the decision and every number the plan reports
@@ -219,14 +219,30 @@ def census_lines(year, pop, kept):
     return out
 
 
+def finished(w):
+    """A window's finished Landsat periods (0 to 3): its layers/landsat[.g]/completed markers."""
+    return sum((w / "layers" / (LANDSAT if g == 0 else f"{LANDSAT}.{g}") / "completed").exists()
+               for g in range(LANDSAT_GROUPS))
+
+
 def landsat_looks(dataset, year):
     """The year's prediction windows by number of finished Landsat periods (0 to 3), or None without the group."""
     root = Path(dataset) / "windows" / f"predict_{year}"
     if not root.is_dir():
         return None
-    n = Counter(sum((w / "layers" / (LANDSAT if g == 0 else f"{LANDSAT}.{g}") / "completed").exists()
-                    for g in range(LANDSAT_GROUPS)) for w in root.iterdir() if w.is_dir())
+    n = Counter(finished(w) for w in root.iterdir() if w.is_dir())
     return {str(i): n.get(i, 0) for i in range(LANDSAT_GROUPS + 1)}
+
+
+def training_looks(dataset):
+    """The plan's gate counts, reported with the results: the label_q2 windows by split tag (train, val, test) and
+    number of finished Landsat periods (0 to 3), or None without the group."""
+    root = Path(dataset) / "windows" / "label_q2"
+    if not root.is_dir():
+        return None
+    n = Counter((json.loads((w / "metadata.json").read_text()).get("options", {}).get("split", ""), finished(w))
+                for w in root.iterdir() if w.is_dir())
+    return {s: {str(i): n.get((s, i), 0) for i in range(LANDSAT_GROUPS + 1)} for s in sorted({s for s, _ in n})}
 
 
 def arm_table(runs, measures):
@@ -337,6 +353,7 @@ def main(argv=None):
         pop, kept = census_cells(year, a)
         census[str(year)] = census_lines(year, pop, kept)
     looks = {str(y): landsat_looks(a.dataset, y) for y in CENSUS_YEARS}
+    train_looks = training_looks(a.dataset)
     label_files = {f: hashlib.sha256(Path(f).read_bytes()).hexdigest()
                    for f in (a.first_labels, a.labels, a.labels_2022)}
 
@@ -364,7 +381,7 @@ def main(argv=None):
     meta = {"plan": FILES[0], "files_sha256": digest, "year": YEAR, "cells_scored_2024": int(ok.sum()),
             "census_labels_sha256": label_files}
     res = {"meta": meta, "decision": decision, "arms_2024": table, "naip_2024": naip_out,
-           "naip_census": census, "landsat_looks": looks,
+           "naip_census": census, "landsat_looks": looks, "landsat_looks_label_q2": train_looks,
            "l8_by_year": by_year, "l8_years_left_out": left_out, "kelp_cells_by_stretch": {str(y): v for y, v in series.items()}}
     (out / "results.json").write_text(json.dumps(res, indent=1, allow_nan=True) + "\n")
     for coast in COASTS.values():
@@ -391,6 +408,7 @@ def main(argv=None):
         for pair, v in c["pairs"].items():
             print(f"  {pair:18s} " + ", ".join(f"{k} {v[k]['diff']:+.1f} (p {v[k]['p']:.3f})" for k in TESTED))
     print(f"\nPrediction windows by finished Landsat periods: {looks}")
+    print(f"Training, validation and test windows (label_q2) by split and finished Landsat periods: {train_looks}")
     print("\nLandsat-only runs by year (mean over runs): AP and own-confidence AUC")
     for y in series:
         print(f"  {y}: " + "; ".join(f"{coast} AP {v['ap']['mean']:.3f} AUC {v['auc_conf']['mean']:.3f} "

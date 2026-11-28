@@ -310,8 +310,12 @@ def test_usgs_landsat_wrapper_and_layer(monkeypatch):
              {"displayId": "LO08_L1TP_042036_20150101_20200910_02_T1"},
              {"displayId": "LC08_L1GT_175214_20150101_20200910_02_T2"}, {"entityId": "no product ID"}]
 
+    fails = []  # errors the stand-in's login raises first, one per try
+
     class Source:  # stand-in for rslearn.data_sources.usgs_landsat.LandsatOliTirs
         def __init__(self, username=None, token=None, sort_by=None, timeout=None, context=None):
+            if fails:
+                raise fails.pop(0)
             self.bands, self.ingested, self.groups = bands, [], []
             self.client = types.SimpleNamespace(scene_search=lambda *a, **k: list(found))
 
@@ -333,7 +337,31 @@ def test_usgs_landsat_wrapper_and_layer(monkeypatch):
     for bad in ("LO08_L1TP_042036_20150101_20200910_02_T1", "LT08_L1GT_042036_20150101_20200910_02_T2",
                 "LC08_L1GT_175214_20150101_20200910_02_T2", "LC08_L1TP_04203_20150101", "garbage", None):
         assert not m.day_oli_tirs(bad), bad
-    ds = m.LandsatOliTirsDay(sort_by="cloud_cover")
+    import requests
+
+    def http(code):
+        return requests.HTTPError(f"{code} error", response=types.SimpleNamespace(status_code=code))
+
+    waits = []
+    fails[:] = [http(500), http(429), requests.ConnectionError("dropped")]
+    assert m.retry_login(lambda: Source() and "in", wait=10, sleep=waits.append) == "in" and not fails
+    assert len(waits) == 3 and all(10 * 2 ** k * 0.5 <= w <= 10 * 2 ** k * 1.5 for k, w in enumerate(waits))
+    for err in (http(401), ValueError("no M2M_TOKEN")):  # a rejected token or a missing setting: no new try
+        waits.clear()
+        fails[:] = [err]
+        with pytest.raises(type(err)):
+            m.retry_login(Source, sleep=waits.append)
+        assert waits == []
+    waits.clear()
+    fails[:] = [http(503)] * 3
+    with pytest.raises(requests.HTTPError):
+        m.retry_login(Source, tries=3, sleep=waits.append)
+    assert len(waits) == 2
+
+    monkeypatch.setattr(m.LandsatOliTirsDay, "login_wait", 0)
+    fails[:] = [http(500)]
+    ds = m.LandsatOliTirsDay(sort_by="cloud_cover")  # the 500 of AICR job 1950426, then a login that works
+    assert not fails
     assert [r.get("displayId", r.get("entityId")) for r in ds.client.scene_search()] == [
         "LC08_L1TP_042036_20150101_20200910_02_T1", "no product ID"]
 
@@ -465,3 +493,14 @@ def test_landsat_census_vote_counts_and_looks(tmp_path):
         (tmp_path / "windows" / "predict_2022" / name).mkdir(parents=True, exist_ok=True)
     assert ls.landsat_looks(tmp_path, 2022) == {"0": 1, "1": 1, "2": 0, "3": 1}
     assert ls.landsat_looks(tmp_path, 2024) is None
+    assert ls.training_looks(tmp_path) is None
+    for name, split, done in (("a", "train", 3), ("b", "train", 2), ("c", "val", 3), ("d", "test", 0)):
+        w = tmp_path / "windows" / "label_q2" / name
+        for g in range(done):
+            (w / "layers" / ("landsat" if g == 0 else f"landsat.{g}")).mkdir(parents=True)
+            (w / "layers" / ("landsat" if g == 0 else f"landsat.{g}") / "completed").touch()
+        w.mkdir(parents=True, exist_ok=True)
+        (w / "metadata.json").write_text('{"options": {"split": "%s", "zone": "32610"}}' % split)
+    assert ls.training_looks(tmp_path) == {"test": {"0": 1, "1": 0, "2": 0, "3": 0},
+                                           "train": {"0": 0, "1": 0, "2": 1, "3": 1},
+                                           "val": {"0": 0, "1": 0, "2": 0, "3": 1}}
