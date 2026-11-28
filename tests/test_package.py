@@ -361,3 +361,64 @@ def test_usgs_landsat_wrapper_and_layer(monkeypatch):
     for key in ("duration", "query_config"):
         assert usgs["data_source"][key] == aws["data_source"][key], key
     assert usgs["data_source"]["init_args"]["sort_by"] == aws["data_source"]["init_args"]["sort_by"] == "cloud_cover"
+
+
+def test_naip2022_seam_rule_and_grey_pixels():
+    from kelp.handlabels import naip2022_sample as ns
+    full = np.full((4, 4, 4), 50, np.uint8)
+    half = np.zeros((4, 4, 4), np.uint8)
+    half[:, :, :2] = 90
+    other = np.zeros((4, 4, 4), np.uint8)
+    other[:, :, 1:] = 70
+    a, valid, used = ns.compose([half, full])  # the whole chip from the first quad that has every pixel
+    assert used == [1] and valid.all() and (a == 50).all()
+    a, valid, used = ns.compose([half, other])  # none has every pixel: each pixel from the first that has it
+    assert used == [0, 1] and valid.all() and (a[:, :, :2] == 90).all() and (a[:, :, 2:] == 70).all()
+    a, valid, used = ns.compose([half])
+    assert used == [0] and valid.sum() == 8 and (a[:, :, 2:] == 0).all()
+    chip = np.full((4, 500, 500), 100, np.uint8)
+    chip[:, :, :10] = 0  # pixels no quad has
+    img = np.asarray(ns.draw(chip, np.zeros(4), np.full(4, 200.0)))
+    assert tuple(img[250, 5]) == (128, 128, 128) and tuple(img[250, 250]) == (127, 127, 127)
+    assert tuple(img[224, 224]) == (255, 230, 0)
+    lo, hi = ns.stretch([chip])  # the grey pixels are left out of the stretch
+    assert (lo == 100).all() and (hi == 100).all()
+
+
+def test_naip2022_keep_rule_and_decoys():
+    import shapely
+    from kelp.handlabels import naip2022_sample as ns
+    polys = [shapely.box(0, 0, 100, 100), shapely.box(100, 0, 200, 100)]
+    keep, when = ns.keep_rule(np.array([50.0, 100.0, 150.0, 300.0]), np.array([50.0] * 4), polys,
+                              ["2022-05-13", "2022-07-02"])
+    assert list(keep) == [True, False, False, False]  # touching a July quad, or no quad at the centre
+    assert when[1] == "2022-05-13;2022-07-02" and when[3] == ""
+    kw = np.array([1, 1, 0, 0, 0, 1, 0])
+    agree = np.arange(7)
+    dk, dn = ns.decoys(agree, kw)  # fewer than 25 in a class: all of them
+    assert sorted(dk) == [0, 1, 5] and sorted(dn) == [2, 3, 4, 6]
+    dk2, dn2 = ns.decoys(agree, kw)
+    assert list(dk2) == list(dk) and list(dn2) == list(dn)
+
+
+def test_naip2022_warp_copies_values_and_leaves_outside_zero():
+    from rasterio.io import MemoryFile
+    from rasterio.transform import from_origin
+    from kelp.handlabels import naip2022_sample as ns
+    src = np.full((4, 600, 600), 77, np.uint8)
+    src[:, 300, 300] = 0  # a real all-zero pixel must stay 0, not be nudged to 1
+    prof = {"driver": "GTiff", "width": 600, "height": 600, "count": 4, "dtype": "uint8", "crs": "EPSG:26911",
+            "transform": from_origin(1000.0, 5000.0, 0.6, 0.6)}
+    with MemoryFile() as mf:
+        with mf.open(**prof) as d:
+            d.write(src)
+        with mf.open() as d:
+            # the chip grid starts 75 m (125 pixels) left of the quad, so its left quarter lies outside it
+            a = ns.warp_array(d, 26911, from_origin(1000.0 - 75.0, 5000.0 - 30.0, 0.6, 0.6))
+    assert a.shape == (4, 500, 500)
+    # chip pixel (r, c) is source pixel (r + 50, c - 125): the grids align, so nearest neighbour copies exactly
+    assert (a[:, :, :125] == 0).all()  # outside the quad
+    assert (a[:, 250, 425] == 0).all()  # the real zero, copied as 0
+    inside = a[:, :, 125:].copy()
+    inside[:, 250, 300] = 77
+    assert (inside == 77).all()
