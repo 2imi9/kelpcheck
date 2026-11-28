@@ -173,3 +173,87 @@ least sure on the Little kelp cells. Exploratory, on one quarter, with one label
 The same job copied the 2024 inputs that lived only on scratch to `~/kelp_inputs_2024/` on AICR (317 files, 35 MB; the
 `SHA256SUMS` list is in the results folder), and listed the Sentinel-2 scenes each predict_2024 window read (README
 item 5).
+
+## NAIP 2022 (prereg_hand_labels_2022.md; AICR jobs 1942403 and 1947297, 2026-11-28)
+
+The plan is `prereg_hand_labels_2022.md`, frozen by the commit that adds it (a5a6e76), with its code in c06e560, all
+before any 2022 chip was made. The imagery is NAIP 2022 from Microsoft Planetary Computer (collection `naip`), flown
+13 to 21 May 2022 on these coasts (29 quarter-quads), so every scored cell passed the NAIP rule and no chip has grey
+pixels. The logs, `results.json` and the chip summary are in `aicr_results/2026-11-28_naip2022_estimate/`.
+
+- Chips (job 1942403, CPU, 2 min 47 s): 9816 kept cells, 166 disagreements, so a census (the cap was 400). 216 chips
+  with the 50 decoys; chip set `7e6cda86e4f79144`, key.csv SHA-256 `9d3a4123…85b8`.
+- Labels: `hand_labels/naip2022/labels_7e6cda86e4f79144.csv`, committed (361b159) and pushed before the estimate ran.
+  One pass of about 36 minutes: Kelp 172, Little kelp 26, No kelp 10, Can't tell 8.
+- Estimate (job 1947297, CPU, 20 s, oe-inferencex 1.20.1): the plan's hash check passed.
+
+Main measure and decision: **Kelpwatch closer to NAIP.** Of the 166 disagreements, OlmoEarth matches NAIP on 17,
+Kelpwatch on 129, and 20 are `?`. Counting each `?` both ways, the difference in accuracy (OlmoEarth minus Kelpwatch)
+over the 9816 cells lies between -1.34 and -0.94 points, and oe-inferencex gives the same bounds and verdict.
+
+Also reported, with no decision attached:
+- By direction. Kelpwatch kelp, OlmoEarth none (135 disagreements): Kelp 128, Little kelp 4, Can't tell 3, No kelp 0.
+  OlmoEarth kelp, Kelpwatch none (31): Kelp 17, Little kelp 13, No kelp 1. In 2024 the split ran the other way
+  (180 and 38).
+- By coast. Middle, 105 disagreements: OlmoEarth right on 13, Kelpwatch on 75, `?` 17 (-1.69 to -0.96 points). Far,
+  61: 4, 54 and 3 (-1.03 to -0.91).
+- Base runs, right on the 166 (a `?` counted wrong, then right): ts_base_0 33 to 53, ts_base_1 39 to 59, ts_base_2 19
+  to 39, ts_base_3 46 to 66, ts_base_4 24 to 44.
+- Decoys: a clear label matches the class both maps give on 34 of 36 (94%; the flag is below 80%). Of the 25 where both
+  maps say none: Kelp 2, Little kelp 9, No kelp 9, Can't tell 5.
+- Near a class line: 12 of the 166. With those moved to `?`: OlmoEarth 13, Kelpwatch 126, `?` 27, and -1.43 to -0.88
+  points, so borderline marking does not change the answer.
+- Marking: the canopy share of the visible pixels has a median of 60% where only Kelpwatch calls kelp and 22% where
+  only OlmoEarth does.
+- Beside 2024. The 2024 census found no clear difference (-0.12 to +1.09 points). 2022 on the 8701 cells also kept in
+  2024: OlmoEarth 15, Kelpwatch 113, `?` 17 (-1.32 to -0.93).
+- Pooled over 2022 and 2024 (19,742 cell-quarters): OlmoEarth 120, Kelpwatch 184, `?` 80, and -0.73 to +0.08 points,
+  so no clear difference over the two years together.
+- Places seen before: 7 of the 216 chips are on cells shown in 2024. Without them: OlmoEarth 16, Kelpwatch 124, `?` 20
+  (-1.34 to -0.92).
+- Confidence (exploratory). Each base run's uncertainty 1 - |2P - 1| on its own call, graded against NAIP on the 146
+  clear disagreements: AUC 0.11 (0.06 to 0.17), 0.29 (0.21 to 0.38), 0.14 (0.06 to 0.24), 0.18 (0.11 to 0.25) and
+  0.17 (0.09 to 0.26), with 100 to 127 errors per run. Every interval is below 0.5: the runs are more sure on the
+  cells NAIP says they got wrong than on the ones they got right.
+
+Reading: in 2022 Q2 most disagreements are canopy that Kelpwatch maps and OlmoEarth does not, and NAIP shows clear kelp
+on 128 of those 135 cells. So in 2022 OlmoEarth's misses are real. In 2024 the disagreements ran mostly the other way and neither
+map was clearly closer. Which map is closer to NAIP depends on the year, and over both years together neither is.
+Limits: one labeler, one NAIP snapshot per year, and one OlmoEarth map per year (kelp where at least 3 of the 5 base runs call kelp).
+
+A first look at why (exploratory, after the estimate, from the files already on AICR):
+- It is not a broad failure. Against Kelpwatch over all held-out cells of 2022 Q2, the five runs average precision
+  0.98, recall 0.93 and F1 0.96. But recall is lower than in 2016 to 2018, 2020, 2021 and 2024 (0.97 to 0.99; only 2019,
+  0.68, and 2023, 0.21, a year with almost no canopy, are lower). The 2016 to 2023 maps all came from the same dataset
+  and job, so this is not a change of pipeline, and every sea pixel of 2022 was seen in all three months.
+- The misses are partial. On the 135 cells only Kelpwatch calls kelp, the runs map 15 to 29% of the cell as kelp on
+  average (a cell is called kelp at 50%), with a mean P(kelp) of 0.26 to 0.34; only 11 to 25 cells per run are below
+  0.1. On NAIP the median canopy share of these cells is 60%. So OlmoEarth sees part of this canopy, but less of each
+  cell than NAIP shows.
+- The misses are grouped. The 135 cells fall in 26 blocks of 1 km, and 8 blocks hold 90 of them, so whole parts of a
+  few beds are mapped too small, not single cells scattered along the coast.
+- What the three Sentinel-2 scenes show (AICR job 1947474, CPU, 23 s; `python -m kelp naip2022-scenes`; outputs in
+  `aicr_results/2026-11-28_naip2022_scenes/`). Every window of these beds read the same three scenes: 6 April,
+  16 May and 20 June 2022 (NAIP was flown 13 to 21 May). In the 26 blocks, near-infrared minus red on a cell's 30 m
+  square (median; open water is about 0):
+
+| 2022 scene | Water blue reflectance | Missed (142 in the blocks, 128 read) | Kelp in both maps (1348 read) | Missed cells above water |
+|---|---|---|---|---|
+| 6 April | 0.021 | 0.007 | 0.032 | 62% |
+| 16 May | 0.095 | 0.021 | 0.051 | 87% |
+| 20 June | 0.073 | 0.022 | 0.058 | 80% |
+
+  "Above water" is above the 95th percentile of the cells both maps call none, in the same blocks and scene. 98% of
+  the missed cells are above water in at least one scene, against 12% of the cells both maps call none.
+- Reading: the scenes do show canopy on almost every missed cell, but a weaker signal than on the beds OlmoEarth
+  maps, about a fifth (April) to two fifths (May and June) of it, so this looks like thinner or patchier canopy than
+  in the dense beds, which the runs map at 15 to 29% of the cell and so call none. The May and June scenes are also
+  bright over open water (blue 0.07 to 0.10, against 0.02 in April), as haze or glint would make them, which lowers the
+  contrast the model sees. Most of these places had no kelp in 2024: of the 135 cells, both maps call 78 none in 2024
+  and 38 kelp, the maps split on 3, and 16 were not scored. So the misses are canopy that is real on NAIP and visible
+  on Sentinel-2, but thinner than what the runs learned to call kelp, mostly in places that were bare in 2024.
+  Exploratory; one quarter, three scenes.
+
+The three hand-label sets (labels, keys and chips) are also in a private Hugging Face dataset,
+`2imi9/kelpcheck-hand-labels` (574 files, 378 MB, uploaded 2026-11-28 by `cluster/hf_hand_labels_upload.sh`; its card
+is `docs/hf_hand_labels_card.md`). No license has been chosen yet.
