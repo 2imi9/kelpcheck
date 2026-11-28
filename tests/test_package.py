@@ -441,3 +441,27 @@ def test_naip2022_scenes_square_mean_window_and_groups():
     assert sc.window_name(11, 1280 * 3 + 5, 1280 * 7 + 1279.9) == "z11_3_7"
     assert [sc.group_of(k, o) for k, o in ((1, True), (1, False), (0, True), (0, False), (-1, True))] == \
         ["both_kelp", "missed", "oe_only", "both_none", None]
+
+
+def test_landsat_census_vote_counts_and_looks(tmp_path):
+    from kelp import landsat as ls
+    calls = np.array([[1, 1, 1, 0, 0], [1, 1, 0, 0, 0], [1, 1, 1, np.nan, np.nan], [1, 1, 0, 0, np.nan]])
+    assert list(ls.vote(calls)) == [1, 0, 1, 0]  # kelp where at least 3 runs call kelp, none everywhere else
+    pop = pd.DataFrame({"station": [1, 2, 3, 4, 5, 6, 7], "naip": ["1", "0", "?", "1", "1", "0", "0"],
+                        "part": ["kelpwatch_only", "olmoearth_only", "olmoearth_only", "kelpwatch_only",
+                                 "olmoearth_only", "kelpwatch_only", "kelpwatch_only"]})
+    c = ls.census_counts([1, 1, 1, np.nan, 0, 0, np.nan], pop)
+    # Right: cell 1 (kelp on Kelp) and cell 6 (none on No kelp). Wrong: 2 and 5. No call, so not right: 4 and 7.
+    assert c["with_call"] == 5 and c["matches"] == 2
+    assert (c["kelpwatch_only_cells"], c["kelpwatch_only_called_kelp"], c["kelpwatch_only_naip_kelp"],
+            c["kelpwatch_only_naip_none"], c["kelpwatch_only_naip_unsure"]) == (4, 1, 1, 0, 0)
+    assert (c["olmoearth_only_cells"], c["olmoearth_only_called_kelp"], c["olmoearth_only_naip_kelp"],
+            c["olmoearth_only_naip_none"], c["olmoearth_only_naip_unsure"]) == (3, 2, 0, 1, 1)
+    for name, done in (("z11_1_1", 3), ("z11_1_2", 1), ("z11_1_3", 0)):
+        for g in range(done):
+            d = tmp_path / "windows" / "predict_2022" / name / "layers" / ("landsat" if g == 0 else f"landsat.{g}")
+            d.mkdir(parents=True)
+            (d / "completed").touch()
+        (tmp_path / "windows" / "predict_2022" / name).mkdir(parents=True, exist_ok=True)
+    assert ls.landsat_looks(tmp_path, 2022) == {"0": 1, "1": 1, "2": 0, "3": 1}
+    assert ls.landsat_looks(tmp_path, 2024) is None

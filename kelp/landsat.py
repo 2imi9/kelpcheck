@@ -7,18 +7,28 @@ Input:  data/processed/predictions/<run>_<year>Q2_cells.csv   python -m kelp sco
                                                               2013 to 2026, and the base seeds ts_base_<seed> in 2024
         --naip confidence_cells.csv                            the first NAIP check (hand_labels_2024/confidence):
                                                               station and NAIP class of each labeled disagreement
+        --first, --census, --first-labels, --labels           the 2024 census (amendment 2): the two chip jobs'
+                                                              result folders and their label files
+        --chips-2022, --labels-2022                            the 2022 census: its chip job's folder and labels
+        --dataset (default $PROJ/rsl_landsat)                  the prediction windows, for the Landsat looks
+        data/processed/predictions/<run>_2022Q2_cells.csv      amendment 2: ls_s2_*, ls_s2l8_*, ls_l8_*, ts_base_*
         data/processed/habitat_cells.csv                       the stretch of each cell
 Output: outputs/landsat/results.json        the decision and every number the plan reports
         outputs/landsat/runs_2024.csv       per run and coast in 2024
         outputs/landsat/years_l8.csv        per Landsat-only run, year and coast
         outputs/figures/landsat_years.png   kelp cells per stretch and year, Landsat-only maps and Kelpwatch
 
-    python -m kelp landsat --naip <confidence_cells.csv>
+    python -m kelp landsat --naip <confidence_cells.csv> --first <hand_labels_2024> --census <hand_labels_2024_census>
+        --first-labels <labels_830c...csv> --labels <labels_9423...csv> --chips-2022 <hand_labels_2022>
+        --labels-2022 <labels_7e6c...csv>
 """
 
 import argparse
 import hashlib
 import json
+import os
+from collections import Counter
+from pathlib import Path
 
 import matplotlib
 import numpy as np
@@ -30,6 +40,10 @@ import matplotlib.pyplot as plt
 from kelp import config as C
 from kelp import seeds
 from kelp.baseline import confidence as s21
+from kelp.handlabels import census_estimate as ce
+from kelp.handlabels import census_sample as cs
+from kelp.handlabels import estimate as s24
+from kelp.handlabels import naip2022_estimate as n22
 from kelp.metrics import ABSENT, PRESENT
 
 SEEDS = range(5)
@@ -45,8 +59,18 @@ ALPHA = 0.05
 MEASURES = ["ap", "f1_called", "f1_at_kw", "precision", "recall", "f1_best", "f1_val_t", "auc_conf", "caught10"]
 YEAR_MEASURES = ["ap", "f1_called", "f1_at_kw", "precision", "recall", "auc_conf", "caught10"]
 EXPECT_NAIP_CLEAR = 73  # disagreements labeled kelp or no kelp in the first check (27 of 100 were little kelp)
-FILES = ("prereg_landsat.md", "prereg_landsat_amendment1_usgs.md", "kelp/landsat.py", "kelp/seeds.py",
-         "cluster/landsat_layer.json", "cluster/usgs_landsat_kelp.py")
+# Amendment 2: the two NAIP censuses. Their counts, which the code asserts (prereg_landsat_amendment2_naip.md).
+CENSUS_YEARS = (2024, 2022)
+EXPECT_CENSUS = {2024: {"cells": 218, "clear": 158, "kelp": 138, "none": 20, "kelpwatch_only": 38,
+                        "olmoearth_only": 180},
+                 2022: {"cells": 166, "clear": 146, "kelp": 145, "none": 1, "kelpwatch_only": 135,
+                        "olmoearth_only": 31}}
+EXPECT_KEPT = {2024: 9926, 2022: 9816}
+PARTS = ("kelpwatch_only", "olmoearth_only")
+TESTED = ["matches", "kelpwatch_only_called_kelp", "olmoearth_only_called_kelp"]  # the counts that get a p
+LANDSAT, LANDSAT_GROUPS = "landsat", 3
+FILES = ("prereg_landsat.md", "prereg_landsat_amendment1_usgs.md", "prereg_landsat_amendment2_naip.md",
+         "kelp/landsat.py", "kelp/seeds.py", "cluster/landsat_layer.json", "cluster/usgs_landsat_kelp.py")
 
 
 def load(names, year):
@@ -93,6 +117,116 @@ def naip_right(cells, naip):
     right = {n: int((c.loc[st, "pred"].to_numpy() == truth).sum()) for n, c in cells.items()}
     called = {n: int(c.loc[st, "pred"].notna().sum()) for n, c in cells.items()}
     return right, called, len(clear)
+
+
+def census_cells(year, a):
+    """One NAIP census (amendment 2): every disagreement of the year's kept cells once, with its station, part
+    (kelpwatch_only or olmoearth_only, from the key) and NAIP class ("1" Kelp, "0" No kelp, "?" Little kelp or Can't
+    tell), and the kept cells with Kelpwatch's call. Decoys and repeats are left out, so a repeat's first label
+    stands."""
+    if year == 2024:
+        first, census = Path(a.first), Path(a.census)
+        _, ref, k, olm, kw, *_ = cs.population(first)
+        pairs = [(first, a.first_labels), (census, a.labels)]
+    else:
+        chips = Path(a.chips_2022)
+        _, ref, k, olm, kw, *_ = n22.population(chips)
+        pairs = [(chips, a.labels_2022)]
+    keys = []
+    for job, labels in pairs:
+        lab, _ = ce.read_labels(job / "blind", Path(labels))
+        keys.append(pd.read_csv(job / "key" / "key.csv").merge(lab[["id", "label"]], on="id", how="left",
+                                                                validate="one_to_one"))
+    pop = pd.concat([kk[kk.stratum == "disagree"] for kk in keys], ignore_index=True)
+    pos = {s: i for i, s in enumerate(ref.index)}
+    r = np.array([pos[s] for s in pop.station])
+    assert pop.station.is_unique and pop.label.notna().all(), f"{year}: a census cell twice or unlabeled"
+    assert (pop.olmoearth.to_numpy() == olm[r]).all() and (pop.kelpwatch.to_numpy() == kw[r]).all(), \
+        f"{year}: a key's classes differ from the maps"
+    assert sorted(r.tolist()) == sorted(k[olm[k] != kw[k]].tolist()), \
+        f"{year}: the census is not every disagreement once"
+    pop["naip"] = pop.label.map(s24.REF)
+    pop["part"] = np.where(pop.kelpwatch.to_numpy() == 1, "kelpwatch_only", "olmoearth_only")
+    got = {"cells": len(pop), "clear": int(pop.naip.isin(["1", "0"]).sum()), "kelp": int((pop.naip == "1").sum()),
+           "none": int((pop.naip == "0").sum()), **{p: int((pop.part == p).sum()) for p in PARTS}}
+    assert got == EXPECT_CENSUS[year], f"{year} census: {got}, amendment 2 says {EXPECT_CENSUS[year]}"
+    assert len(k) == EXPECT_KEPT[year], f"{year}: {len(k)} kept cells, not {EXPECT_KEPT[year]}"
+    kept = pd.DataFrame({"kelpwatch": kw[k].astype(float)}, index=ref.index[k])
+    return pop[["station", "part", "naip"]].reset_index(drop=True), kept
+
+
+def calls_of(names, year, stations):
+    """Each run's call on the stations (1, 0, or NaN where the run has no call), or the runs with no cells file."""
+    pred = C.PROCESSED / "predictions"
+    missing = [n for n in names if not (pred / f"{n}_{year}Q2_cells.csv").exists()]
+    if missing:
+        return None, missing
+    return pd.DataFrame({n: pd.read_csv(pred / f"{n}_{year}Q2_cells.csv").set_index("station").pred
+                        .reindex(stations).to_numpy(float) for n in names}, index=stations), []
+
+
+def vote(calls):
+    """An arm's 3-of-5 call, as amendment 2 words it and as the OlmoEarth map was made: kelp where at least 3 runs
+    call kelp, none everywhere else (a run with no call counts as not calling kelp)."""
+    return np.where((np.asarray(calls, float) == 1).sum(1) >= 3, 1.0, 0.0)
+
+
+def census_counts(call, pop):
+    """One call (a run's or an arm's 3-of-5) on a census: cells with a call; matches on the cells labeled Kelp or No
+    kelp; and per part the cells called kelp and their NAIP classes. A cell with no call counts as not matching and
+    not kelp."""
+    call, naip, part = np.asarray(call, float), pop.naip.to_numpy(), pop.part.to_numpy()
+    clear = np.isin(naip, ["1", "0"])
+    out = {"with_call": int((~np.isnan(call)).sum()),
+           "matches": int((clear & (call == (naip == "1").astype(float))).sum())}
+    for p in PARTS:
+        kelp = (part == p) & (call == 1)
+        out.update({f"{p}_cells": int((part == p).sum()), f"{p}_called_kelp": int(kelp.sum()),
+                    f"{p}_naip_kelp": int((kelp & (naip == "1")).sum()),
+                    f"{p}_naip_none": int((kelp & (naip == "0")).sum()),
+                    f"{p}_naip_unsure": int((kelp & (naip == "?")).sum())})
+    return out
+
+
+def census_lines(year, pop, kept):
+    """Amendment 2's lines for one census: per arm, each run, the mean over runs and the 3-of-5 call; the pairs'
+    exact permutation p on the tested counts; and how much of each arm's own disagreement with Kelpwatch the census
+    labels. An arm with a run that has no cells file for the year is left out and listed."""
+    out = {"arms": {}, "left_out": {}, "pairs": {}, "coverage": {}}
+    per_run = {}
+    labeled = kept.index.isin(pop.station)
+    for arm, names in ARMS.items():
+        calls, missing = calls_of(names, year, kept.index)
+        if calls is None:
+            out["left_out"][arm] = missing
+            continue
+        sub = calls.loc[pop.station]
+        runs = {n: census_counts(sub[n], pop) for n in names}
+        v = vote(calls.to_numpy())
+        per_run[arm] = pd.DataFrame.from_dict(runs, orient="index")
+        out["arms"][arm] = {"runs": runs, "mean": {c: float(x) for c, x in per_run[arm].mean().items()},
+                            "vote": census_counts(pd.Series(v, index=kept.index).loc[pop.station], pop)}
+        differ = v != kept.kelpwatch.to_numpy()
+        out["coverage"][arm] = {"kept": len(kept), "a_run_without_call": int(calls.isna().any(axis=1).sum()),
+                                "differ": int(differ.sum()),
+                                "not_labeled": int((differ & ~labeled).sum())}
+    for x, z in PAIRS:
+        if x in per_run and z in per_run:
+            out["pairs"][f"{x} minus {z}"] = {
+                c: {"diff": float(per_run[x][c].mean() - per_run[z][c].mean()),
+                    "p": seeds.permutation_p(per_run[x][c].to_numpy(float), per_run[z][c].to_numpy(float))}
+                for c in TESTED}
+    return out
+
+
+def landsat_looks(dataset, year):
+    """The year's prediction windows by number of finished Landsat periods (0 to 3), or None without the group."""
+    root = Path(dataset) / "windows" / f"predict_{year}"
+    if not root.is_dir():
+        return None
+    n = Counter(sum((w / "layers" / (LANDSAT if g == 0 else f"{LANDSAT}.{g}") / "completed").exists()
+                    for g in range(LANDSAT_GROUPS)) for w in root.iterdir() if w.is_dir())
+    return {str(i): n.get(i, 0) for i in range(LANDSAT_GROUPS + 1)}
 
 
 def arm_table(runs, measures):
@@ -151,7 +285,18 @@ def figure(series, path):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="kelp landsat", description=__doc__.splitlines()[0])
     ap.add_argument("--naip", required=True, help="confidence_cells.csv of the first NAIP check")
+    ap.add_argument("--first", required=True, help="the first 2024 chip job's results (hand_labels_2024)")
+    ap.add_argument("--census", required=True, help="the 2024 census chip job's results (hand_labels_2024_census)")
+    ap.add_argument("--first-labels", required=True, help="hand_labels/labels_830c1342a72bfe59.csv")
+    ap.add_argument("--labels", required=True, help="hand_labels/census/labels_94231a9bf0fdcbbb.csv")
+    ap.add_argument("--chips-2022", required=True, help="the 2022 chip job's results (hand_labels_2022)")
+    ap.add_argument("--labels-2022", required=True, help="hand_labels/naip2022/labels_7e6cda86e4f79144.csv")
+    proj = os.environ.get("PROJ")
+    ap.add_argument("--dataset", default=os.path.join(proj, "rsl_landsat") if proj else None,
+                    help="the dataset with the prediction windows (default $PROJ/rsl_landsat)")
     a = ap.parse_args(argv)
+    if a.dataset is None:
+        raise SystemExit("set $PROJ (cluster/env.sh) or pass --dataset: the Landsat looks need the prediction windows")
     out = C.OUTPUTS / "landsat"
     out.mkdir(parents=True, exist_ok=True)
     stretch = pd.read_csv(C.PROCESSED / "habitat_cells.csv").set_index("station").stretch
@@ -186,6 +331,15 @@ def main(argv=None):
                                                                       share[share.arm == z].share.to_numpy())}
                           for x, z in PAIRS}}
 
+    # Amendment 2: both NAIP censuses, each scored with the calls of its own year, and the Landsat looks.
+    census = {}
+    for year in CENSUS_YEARS:
+        pop, kept = census_cells(year, a)
+        census[str(year)] = census_lines(year, pop, kept)
+    looks = {str(y): landsat_looks(a.dataset, y) for y in CENSUS_YEARS}
+    label_files = {f: hashlib.sha256(Path(f).read_bytes()).hexdigest()
+                   for f in (a.first_labels, a.labels, a.labels_2022)}
+
     # The Landsat-only runs in every year; a year with a run unscored (its map failed the gate) is left out and listed.
     years, series, left_out = [], {}, {}
     for year in L8_YEARS:
@@ -207,8 +361,10 @@ def main(argv=None):
     figure(series, C.OUTPUTS / "figures" / "landsat_years.png")
 
     digest = {f: hashlib.sha256((C.ROOT / f).read_bytes()).hexdigest() for f in FILES}
-    meta = {"plan": FILES[0], "files_sha256": digest, "year": YEAR, "cells_scored_2024": int(ok.sum())}
+    meta = {"plan": FILES[0], "files_sha256": digest, "year": YEAR, "cells_scored_2024": int(ok.sum()),
+            "census_labels_sha256": label_files}
     res = {"meta": meta, "decision": decision, "arms_2024": table, "naip_2024": naip_out,
+           "naip_census": census, "landsat_looks": looks,
            "l8_by_year": by_year, "l8_years_left_out": left_out, "kelp_cells_by_stretch": {str(y): v for y, v in series.items()}}
     (out / "results.json").write_text(json.dumps(res, indent=1, allow_nan=True) + "\n")
     for coast in COASTS.values():
@@ -219,6 +375,22 @@ def main(argv=None):
             print(f"  {pair:18s} " + ", ".join(f"{k} {v[k]['diff']:+.3f} (p {v[k]['p']:.3f})" for k in MEASURES))
     print(f"\nNAIP, share of the {n_clear} clear disagreements called as NAIP shows: "
           + ", ".join(f"{k} {v:.3f}" for k, v in naip_out["arms"].items()))
+    for year, c in census.items():
+        n_clear = EXPECT_CENSUS[int(year)]["clear"]
+        print(f"\nNAIP census {year} ({EXPECT_CENSUS[int(year)]['cells']} cells, {n_clear} Kelp or No kelp); "
+              f"left out: {c['left_out'] or 'none'}")
+        for arm, v in c["arms"].items():
+            m, vt = v["mean"], v["vote"]
+            print(f"  {arm:8s} matches {m['matches']:.1f} (3 of 5: {vt['matches']}); called kelp, only Kelpwatch "
+                  f"kelp {m['kelpwatch_only_called_kelp']:.1f} of {vt['kelpwatch_only_cells']} (3 of 5: "
+                  f"{vt['kelpwatch_only_called_kelp']}, NAIP Kelp {vt['kelpwatch_only_naip_kelp']}); only OlmoEarth "
+                  f"kelp {m['olmoearth_only_called_kelp']:.1f} of {vt['olmoearth_only_cells']} (3 of 5: "
+                  f"{vt['olmoearth_only_called_kelp']}, NAIP Kelp {vt['olmoearth_only_naip_kelp']}, No kelp "
+                  f"{vt['olmoearth_only_naip_none']}); own disagreements not labeled "
+                  f"{c['coverage'][arm]['not_labeled']} of {c['coverage'][arm]['differ']}")
+        for pair, v in c["pairs"].items():
+            print(f"  {pair:18s} " + ", ".join(f"{k} {v[k]['diff']:+.1f} (p {v[k]['p']:.3f})" for k in TESTED))
+    print(f"\nPrediction windows by finished Landsat periods: {looks}")
     print("\nLandsat-only runs by year (mean over runs): AP and own-confidence AUC")
     for y in series:
         print(f"  {y}: " + "; ".join(f"{coast} AP {v['ap']['mean']:.3f} AUC {v['auc_conf']['mean']:.3f} "
