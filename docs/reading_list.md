@@ -82,6 +82,22 @@ before quoting it. Papers already in `notes/kelpwatch_annotated_bibliography.md`
 - **Kondylatos, Bountos, Prapas et al. 2025.** Probabilistic Machine Learning for Noisy Labels in Earth Observation.
   arXiv 2504.03478. https://arxiv.org/abs/2504.03478. Whether model uncertainty tracks label noise.
 
+## Spending labels: confidence for efficiency, a design for validity
+
+Added on 2026-11-30 by one web search pass. Zrnic and Candès and Kossen et al. were seen on their proceedings pages;
+for Angelopoulos et al. only the arXiv page was seen (the Science page did not load), so check the journal details.
+
+- **Zrnic and Candès 2024.** Active statistical inference. ICML 2024, PMLR 235, 62993-63010.
+  https://proceedings.mlr.press/v235/zrnic24a.html. Picks which cells to label by model uncertainty and weights each
+  label by its chance of being picked, so the interval stays valid: the closest match to what the label-budget replay
+  argues.
+- **Kossen, Farquhar, Gal, Rainforth 2021.** Active testing: sample-efficient model evaluation. ICML 2021, PMLR 139,
+  5753-5763. https://proceedings.mlr.press/v139/kossen21a.html. Chooses test points to label and removes the bias of
+  that choice with importance weights.
+- **Angelopoulos, Bates, Fannjiang, Jordan, Zrnic 2023.** Prediction-powered inference. Science 382, 669-674 (journal
+  details from a summary). https://arxiv.org/abs/2301.09633. Valid intervals from many model predictions and a small
+  random sample of true labels, for any model; better models give tighter intervals.
+
 ## Q3: what drives canopy change, and how to test lags
 
 - **Bell and Siegel 2022.** Nutrient availability and senescence spatially structure the dynamics of a foundation

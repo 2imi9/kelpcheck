@@ -13,8 +13,8 @@ and `docs/`.
 - The labels they learn from and are scored against are themselves a product (Kelpwatch), so a model can look right,
   and look sure where it is right, while sharing that product's mistakes.
 - Questions: can OlmoEarth map kelp on coasts it never saw (Q1, Q2c), does its confidence find its errors (Q2a, Q2b),
-  which map matches independent references where the maps disagree (NAIP, Planet, divers), and is the map useful for
-  ecology (Q3, canopy and warm water).
+  which map matches independent references where the maps disagree (NAIP, Planet, divers), how a checker should spend
+  a few labels, and is the map useful for ecology (Q3, canopy and warm water).
 
 ## 2. Study area and data
 
@@ -50,6 +50,9 @@ and `docs/`.
 - Planet and divers: no clear difference between OlmoEarth and Kelpwatch (preregistered).
 - Q3: canopy is lower when the water is warm on all three stretches (Spearman -0.37 to -0.50, preregistered).
 - By year: in 2026, a low-kelp year, the runs call about 1.5 times Kelpwatch's area (Figure 5).
+- Spending labels (exploratory replay on the three censuses): random samples read by oe-inferencex never named a map
+  a census rules out and held the census range 98 to 99% of the time; 40 random labels found 2022's answer 97% of the
+  time, while the 40 least sure cells could not tell and held fewer of OlmoEarth's real errors than random cells.
 
 ## 5. Discussion
 
@@ -61,7 +64,9 @@ and `docs/`.
 - Why the yearly answers differ: the mix of the two kinds of disagreement changes by year, which is why the 2020 plan
   compared like with like.
 - What "knows where to check" can and cannot mean: confidence can order checks against the labels it learned from;
-  an honest error estimate needs labels from outside, drawn by design (oe-inferencex), not by confidence.
+  an honest error estimate needs labels from outside, drawn by design (oe-inferencex), not by confidence. The
+  label-budget replay shows this on the census labels; confidence-chosen cells can be used only with weights (Zrnic
+  and Candès 2024; Kossen et al. 2021).
 - Next steps: independent, well-located references (drones, divers, small robots) sampled by design; Landsat as a
   second input.
 - Limits: one labeler; NAIP is one day against a quarterly map; Kelpwatch's 20% canopy line; two test coasts; one
