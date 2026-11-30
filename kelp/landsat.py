@@ -1,6 +1,8 @@
 """Landsat (protocols/landsat/prereg_landsat.md): does adding Landsat 8/9 to Sentinel-2 change how well OlmoEarth Tiny ranks kelp on the
 far coast in 2024 Q2? Also reported, with no decision: every measure and arm on both test coasts, the NAIP
-disagreements, and the Landsat-only runs in each year from 2013 to 2026.
+disagreements, and the Landsat-only runs in each year from 2013 to 2026. Amendment 3 (kelp/landsat_index.py) adds
+question 4: with both sensors, does OlmoEarth rank kelp cells better than a simple index model given the same
+Sentinel-2 and Landsat periods and the same training windows and labels (far coast, 2024 Q2, AP)? With its other lines.
 
 Input:  data/processed/predictions/<run>_<year>Q2_cells.csv   python -m kelp score, for ls_<arm>_<seed> in 2024
                                                               (arms s2, s2l8, l8; seeds 0 to 4), ls_l8_<seed> in
@@ -13,9 +15,13 @@ Input:  data/processed/predictions/<run>_<year>Q2_cells.csv   python -m kelp sco
         --dataset (default $PROJ/rsl_landsat)                  the prediction and label_q2 windows, for the Landsat looks
         data/processed/predictions/<run>_2022Q2_cells.csv      amendment 2: ls_s2_*, ls_s2l8_*, ls_l8_*, ts_base_*
         data/processed/habitat_cells.csv                       the stretch of each cell
+        studio_upload/kelp_labels_Q2.csv                       amendment 3: the labels of the label_q2 train windows
+                                                              (the file cluster/make_windows.py made them from)
 Output: outputs/landsat/results.json        the decision and every number the plan reports
         outputs/landsat/runs_2024.csv       per run and coast in 2024
         outputs/landsat/years_l8.csv        per Landsat-only run, year and coast
+        outputs/landsat/years_idx_l8.csv    amendment 3: idx_l8 per year and coast
+        outputs/landsat/index_cells_<year>.csv   amendment 3: each cell's index values, P and call per index arm
         outputs/figures/landsat_years.png   kelp cells per stretch and year, Landsat-only maps and Kelpwatch
 
     python -m kelp landsat --naip <confidence_cells.csv> --first <hand_labels_2024> --census <hand_labels_2024_census>
@@ -38,8 +44,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from kelp import config as C
+from kelp import landsat_index as li
 from kelp import seeds
 from kelp.baseline import confidence as s21
+from kelp.baseline import index as q1
 from kelp.handlabels import census_estimate as ce
 from kelp.handlabels import census_sample as cs
 from kelp.handlabels import estimate as s24
@@ -71,7 +79,8 @@ TESTED = ["matches", "kelpwatch_only_called_kelp", "olmoearth_only_called_kelp"]
 LANDSAT, LANDSAT_GROUPS = "landsat", 3
 FILES = ("protocols/landsat/prereg_landsat.md", "protocols/landsat/prereg_landsat_amendment1_usgs.md",
          "protocols/landsat/prereg_landsat_amendment2_naip.md",
-         "kelp/landsat.py", "kelp/seeds.py", "cluster/landsat_layer.json", "cluster/usgs_landsat_kelp.py")
+         "kelp/landsat.py", "kelp/seeds.py", "cluster/landsat_layer.json", "cluster/usgs_landsat_kelp.py",
+         li.AMENDMENT, "kelp/landsat_index.py", "kelp/baseline/index.py")
 
 
 def load(names, year):
@@ -299,6 +308,144 @@ def figure(series, path):
     plt.close(fig)
 
 
+def index_values(dataset, year, ref, cache, s2=True):
+    """Amendment 3's cell values of a year on the cells of ref, read once per year: (table, Landsat windows read)."""
+    if year not in cache:
+        cache[year] = li.cell_values(dataset, year, ref, s2=s2)
+    return cache[year]
+
+
+def rule_counts(rules, arms, ok, ref):
+    """How many scored cells each of amendment 3's P rules sets, per arm, in all and per coast."""
+    out = {"all": li.rule_counts(rules, arms, ok)}
+    for role, coast in COASTS.items():
+        out[coast] = li.rule_counts(rules, arms, ok & (ref.role == role).to_numpy())
+    return out
+
+
+def write_index_cells(path, vals, P, fits):
+    t = vals.copy()
+    for arm, p in P.items():
+        t[f"p_{arm}"], t[f"call_{arm}"] = p, (p >= fits[arm]["cutoff"]).astype(int)
+    t.to_csv(path)
+
+
+def index_pairs(cells, ref, ok, P):
+    """Amendment 3's AP pairs per coast, each with the 95% interval over resampled along-shore runs (Q1's units,
+    run_groups and segment_ci): each OlmoEarth arm's mean minus its index arm, with each run's own difference;
+    idx_s2l8 minus idx_s2; and the difference of the two Landsat gains."""
+    u = q1.units(ref)
+    out = {}
+    for role, coast in COASTS.items():
+        m = ok & (ref.role == role).to_numpy()
+        y = (ref.label[m] == PRESENT).to_numpy()
+        groups = q1.run_groups(u[m])
+        s = {n: cells[n].prob[m].to_numpy(float) for arm in li.RUN_ARM.values() for n in ARMS[arm]}
+        p = {k: v[m] for k, v in P.items()}
+
+        def mean_ap(arm, i):
+            return float(np.mean([li.ap(s[n][i], y[i]) for n in ARMS[arm]]))
+
+        def line(stat, **extra):
+            est, lo, hi, nan = li.segment_ci_counted(stat, groups)
+            return {"diff": est, "ci": [lo, hi], "resamples_no_value": nan, **extra}
+
+        lines = {}
+        for idx, arm in li.RUN_ARM.items():
+            idx_ap = li.ap(p[idx], y)
+            run_ap = {n: li.ap(s[n], y) for n in ARMS[arm]}
+            lines[f"ls_{arm} minus {idx}"] = line(lambda i, arm=arm, idx=idx: mean_ap(arm, i) - li.ap(p[idx][i], y[i]),
+                                                  run_ap=run_ap, index_ap=idx_ap,
+                                                  runs={n: v - idx_ap for n, v in run_ap.items()})
+        lines["idx_s2l8 minus idx_s2"] = line(lambda i: li.ap(p["idx_s2l8"][i], y[i]) - li.ap(p["idx_s2"][i], y[i]))
+        lines["ls_s2l8 gain minus idx_s2l8 gain"] = line(
+            lambda i: (mean_ap("s2l8", i) - mean_ap("s2", i)) - (li.ap(p["idx_s2l8"][i], y[i]) - li.ap(p["idx_s2"][i], y[i])))
+        out[coast] = {"along_shore_runs": len(groups), "pairs": lines}
+    return out
+
+
+def q1_check(vals, ref):
+    """The recomputed 2024 Sentinel-2 values against Q1's saved files (job 1658231), on the cells with a value."""
+    out = {}
+    for k in ("kd", "ndvi"):
+        f = C.PROCESSED / "predictions" / f"index_{k}_2024Q2_cells.csv"
+        if not f.exists():
+            out[k] = None
+            continue
+        old = pd.read_csv(f).set_index("station")[k].reindex(ref.index).to_numpy(float)
+        new = vals[k].to_numpy(float)
+        same = (np.isnan(old) & np.isnan(new)) | np.isclose(old, new, rtol=0, atol=1e-12)  # -inf equals -inf
+        out[k] = {"cells": len(new), "equal": int(same.sum()), "q1_nan": int(np.isnan(old).sum()),
+                  "q1_minus_inf": int(np.isneginf(old).sum())}
+    return out
+
+
+def amendment3(a, cells, ref, ok, decision, census, pops, out):
+    """Amendment 3's lines: the three index fits on the label_q2 train windows, question 4's decision, the other pairs
+    and the Landsat gains, every measure of the index arms in 2024, their census lines and the wording of both
+    decisions. Returns the lines, the fits and the cell values read (per year)."""
+    train_sha = hashlib.sha256(Path(li.TRAIN_LABELS).read_bytes()).hexdigest()
+    assert train_sha == li.TRAIN_LABELS_SHA256, f"{li.TRAIN_LABELS}: not the label file the training windows came from"
+    train = li.training_cells(a.dataset)
+    fits = {arm: li.fit(train, arm) for arm in li.FEATURES}
+    cache = {}
+    for year in (YEAR, *CENSUS_YEARS):
+        index_values(a.dataset, year, ref, cache, s2=True)
+    vals, _ = cache[YEAR]
+    P, rules = li.arm_p(vals, fits)
+    write_index_cells(out / f"index_cells_{YEAR}.csv", vals, P, fits)
+    runs = {arm: li.as_run(ref, P[arm], fits[arm]["cutoff"]) for arm in li.FEATURES}
+    measures = {arm: {coast: scores(c, ok, role) for role, coast in COASTS.items()} for arm, c in runs.items()}
+    pairs = index_pairs(cells, ref, ok, P)
+    q4 = pairs[DECISION["coast"]]["pairs"]["ls_s2l8 minus idx_s2l8"]
+    decision4 = {"coast": DECISION["coast"], "measure": "ap", "arm": "s2l8", "against": "idx_s2l8", "diff": q4["diff"],
+                 "ci": q4["ci"], "resamples_no_value": q4["resamples_no_value"], "run_ap": q4["run_ap"],
+                 "index_ap": q4["index_ap"],
+                 "decision": li.decide4(q4["ci"][0], q4["ci"][1], list(q4["run_ap"].values()), q4["index_ap"])}
+
+    idx_census, census_rules = {}, {}
+    for year, (pop, _) in pops.items():
+        assert pop.station.isin(ref.index).all(), f"{year}: a census cell is not among the cells"
+        v, _ = cache[year]
+        Py, rules_y = li.arm_p(v, fits, arms=("idx_s2", "idx_s2l8"))
+        census_rules[str(year)] = li.rule_counts(rules_y, ("idx_s2", "idx_s2l8"), ref.index.isin(pop.station))
+        if year != YEAR:
+            Pl8, _ = li.arm_p(v, fits, arms=("idx_l8",))
+            write_index_cells(out / f"index_cells_{year}.csv", v, {**Py, **Pl8}, fits)
+        rows = {}
+        for idx in ("idx_s2", "idx_s2l8"):
+            call = pd.Series((Py[idx] >= fits[idx]["cutoff"]).astype(float), index=ref.index).loc[pop.station]
+            got = census_counts(call.to_numpy(), pop)
+            arm = census[str(year)]["arms"].get(li.RUN_ARM[idx])
+            rows[idx] = {"counts": got, "runs_range": None if arm is None else
+                         {k: [min(r[k] for r in arm["runs"].values()), max(r[k] for r in arm["runs"].values())]
+                          for k in got}}
+        idx_census[str(year)] = rows
+
+    def used(arms):
+        left = [y for y in CENSUS_YEARS if any(x in census[str(y)]["left_out"] for x in arms)]
+        return [y for y in CENSUS_YEARS if y not in left], (left[0] if left else None)
+
+    years1, alone1 = used(("s2l8", "s2"))
+    years4, alone4 = used(("s2l8",))
+    pair = {y: census[str(y)]["pairs"]["s2l8 minus s2"]["matches"] for y in years1}
+    wording = {
+        "question_1": li.describe_q1(decision["decision"], {y: (v["diff"], v["p"]) for y, v in pair.items()}, alone1),
+        "question_4": li.describe_q4(decision4["decision"],
+                                     {y: ([r["matches"] for r in census[str(y)]["arms"]["s2l8"]["runs"].values()],
+                                          idx_census[str(y)]["idx_s2l8"]["counts"]["matches"]) for y in years4},
+                                     alone4)}
+    lines = {"training": {"labels": str(li.TRAIN_LABELS.relative_to(C.ROOT)), "labels_sha256": train_sha,
+                          "windows": int(train.window.nunique()), "cells": len(train),
+                          "kelp_cells": int((train.label == PRESENT).sum()),
+                          "with_landsat": int(np.isfinite(train.l8_ndvi).sum()),
+                          "with_sentinel2": int((np.isfinite(train.kd) & np.isfinite(train.ndvi)).sum())},
+             "fits": fits, "decision_4": decision4, "pairs": pairs, "measures_2024": measures,
+             "p_rules_2024": rule_counts(rules, tuple(li.FEATURES), ok, ref), "p_rules_census": census_rules,
+             "census": idx_census, "wording": wording, "q1_values_2024": q1_check(vals, ref)}
+    return lines, fits, cache
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="kelp landsat", description=__doc__.splitlines()[0])
     ap.add_argument("--naip", required=True, help="confidence_cells.csv of the first NAIP check")
@@ -349,17 +496,25 @@ def main(argv=None):
                           for x, z in PAIRS}}
 
     # Amendment 2: both NAIP censuses, each scored with the calls of its own year, and the Landsat looks.
-    census = {}
+    census, pops = {}, {}
     for year in CENSUS_YEARS:
         pop, kept = census_cells(year, a)
         census[str(year)] = census_lines(year, pop, kept)
+        pops[year] = (pop, kept)
     looks = {str(y): landsat_looks(a.dataset, y) for y in CENSUS_YEARS}
+
+    # Amendment 3: the index arms, question 4 and its lines.
+    index, fits, cache = amendment3(a, cells, ref, ok, decision, census, pops, out)
+    d4 = index["decision_4"]
+    print(f"Question 4, far-coast AP, ls_s2l8 mean minus idx_s2l8: {d4['diff']:+.4f} (95% {d4['ci'][0]:+.4f} to "
+          f"{d4['ci'][1]:+.4f}; resamples with no value {d4['resamples_no_value']}): {d4['decision']}")
     train_looks = training_looks(a.dataset)
     label_files = {f: hashlib.sha256(Path(f).read_bytes()).hexdigest()
                    for f in (a.first_labels, a.labels, a.labels_2022)}
 
     # The Landsat-only runs in every year; a year with a run unscored (its map failed the gate) is left out and listed.
     years, series, left_out = [], {}, {}
+    idx_years, idx_rules = [], {}
     for year in L8_YEARS:
         missing = [n for n in ARMS["l8"] if not (C.PROCESSED / "predictions" / f"{n}_{year}Q2_cells.csv").exists()]
         if missing:
@@ -370,12 +525,29 @@ def main(argv=None):
         series[year] = kelp_cells_by_stretch(c_y, ref_y, ok_y, stretch)
         years += [{"run": n, "year": year, "coast": coast, **scores(c, ok_y, role)}
                   for n, c in c_y.items() for role, coast in COASTS.items()]
+        # Amendment 3: idx_l8 on the same cells, with the one fit and cutoff.
+        assert ref_y.index.equals(ref.index) and np.array_equal(ref_y[["x", "y"]].to_numpy(), ref[["x", "y"]].to_numpy()), \
+            f"{year}: the cells differ from 2024's"
+        v_y, _ = index_values(a.dataset, year, ref, cache, s2=False)
+        P_y, rules_y = li.arm_p(v_y, fits, arms=("idx_l8",))
+        if year not in (YEAR, *CENSUS_YEARS):
+            write_index_cells(out / f"index_cells_{year}.csv", v_y, P_y, fits)
+        run_y = li.as_run(ref_y, P_y["idx_l8"], fits["idx_l8"]["cutoff"])
+        idx_years += [{"run": "idx_l8", "year": year, "coast": coast, **scores(run_y, ok_y, role)}
+                      for role, coast in COASTS.items()]
+        idx_rules[str(year)] = rule_counts(rules_y, ("idx_l8",), ok_y, ref_y)
     years = pd.DataFrame(years)
     years.to_csv(out / "years_l8.csv", index=False)
     by_year = {str(y): {coast: {k: {"mean": float(g[k].mean()), "sd": float(g[k].std(ddof=1))}
                                 for k in ["cells", "kelp_cells", *YEAR_MEASURES]}
                         for coast, g in years[years.year == y].groupby("coast")}
                for y in series}
+    idx_years = pd.DataFrame(idx_years)
+    idx_years.to_csv(out / "years_idx_l8.csv", index=False)
+    index["idx_l8_by_year"] = {str(y): {r.coast: {k: float(getattr(r, k)) for k in ["cells", "kelp_cells", *YEAR_MEASURES]}
+                                        for r in idx_years[idx_years.year == y].itertuples()} for y in series}
+    index["idx_l8_p_rules"] = idx_rules
+    index["landsat_windows_read"] = {str(y): c[1] for y, c in sorted(cache.items())}
     figure(series, C.OUTPUTS / "figures" / "landsat_years.png")
 
     digest = {f: hashlib.sha256((C.ROOT / f).read_bytes()).hexdigest() for f in FILES}
@@ -383,7 +555,8 @@ def main(argv=None):
             "census_labels_sha256": label_files}
     res = {"meta": meta, "decision": decision, "arms_2024": table, "naip_2024": naip_out,
            "naip_census": census, "landsat_looks": looks, "landsat_looks_label_q2": train_looks,
-           "l8_by_year": by_year, "l8_years_left_out": left_out, "kelp_cells_by_stretch": {str(y): v for y, v in series.items()}}
+           "l8_by_year": by_year, "l8_years_left_out": left_out, "kelp_cells_by_stretch": {str(y): v for y, v in series.items()},
+           "index_amendment3": index}
     (out / "results.json").write_text(json.dumps(res, indent=1, allow_nan=True) + "\n")
     for coast in COASTS.values():
         print(f"\n{coast}: arm means (sd)")
@@ -408,6 +581,24 @@ def main(argv=None):
                   f"{c['coverage'][arm]['not_labeled']} of {c['coverage'][arm]['differ']}")
         for pair, v in c["pairs"].items():
             print(f"  {pair:18s} " + ", ".join(f"{k} {v[k]['diff']:+.1f} (p {v[k]['p']:.3f})" for k in TESTED))
+    tr = index["training"]
+    print(f"\nAmendment 3: {tr['cells']:,} training cells in {tr['windows']} windows ({tr['kelp_cells']:,} kelp; "
+          f"{tr['with_sentinel2']:,} with Sentinel-2 values, {tr['with_landsat']:,} with a Landsat value)")
+    for arm, f in index["fits"].items():
+        print(f"  {arm:9s} {f['cells']:,} cells ({f['left_out']:,} left out), coefficients "
+              f"{dict(zip(f['features'], [round(c, 3) for c in f['coef']]))}, intercept {f['intercept']:.3f}, "
+              f"{f['n_iter']} iterations; cutoff {f['cutoff']:.4f} (training F1 {f['train_f1']:.3f})")
+    for coast, v in index["pairs"].items():
+        print(f"  {coast} ({v['along_shore_runs']} along-shore runs), AP:")
+        for pair, x in v["pairs"].items():
+            print(f"    {pair:34s} {x['diff']:+.4f} (95% {x['ci'][0]:+.4f} to {x['ci'][1]:+.4f}, "
+                  f"{x['resamples_no_value']} resamples with no value)")
+    for year, c in index["census"].items():
+        for arm, x in c.items():
+            print(f"  census {year} {arm}: matches {x['counts']['matches']} (runs {x['runs_range']['matches'] if x['runs_range'] else 'left out'})")
+    for q, w in index["wording"].items():
+        print(f"  {q}: {w['described_as']}" + (f"; {'; '.join(w['notes'])}" if w["notes"] else ""))
+    print(f"  Q1's 2024 Sentinel-2 values recomputed: {index['q1_values_2024']}")
     print(f"\nPrediction windows by finished Landsat periods: {looks}")
     print(f"Training, validation and test windows (label_q2) by split and finished Landsat periods: {train_looks}")
     print("\nLandsat-only runs by year (mean over runs): AP and own-confidence AUC")
@@ -415,5 +606,6 @@ def main(argv=None):
         print(f"  {y}: " + "; ".join(f"{coast} AP {v['ap']['mean']:.3f} AUC {v['auc_conf']['mean']:.3f} "
                                      f"({v['kelp_cells']['mean']:.0f} kelp cells)"
                                      for coast, v in by_year[str(y)].items()))
-    print(f"\nwrote {out / 'results.json'}, runs_2024.csv, years_l8.csv and outputs/figures/landsat_years.png")
+    print(f"\nwrote {out / 'results.json'}, runs_2024.csv, years_l8.csv, years_idx_l8.csv, index_cells_<year>.csv and "
+          "outputs/figures/landsat_years.png")
     return 0
