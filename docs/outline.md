@@ -1,0 +1,83 @@
+# Outline of the write-up (draft)
+
+Working title: **A kelp map that knows where to check? Testing a fine-tuned Earth foundation model, and its
+confidence, against references it never learned from.** One or two sentences per section; numbers from the README
+and `docs/`.
+
+## 1. Introduction
+
+- Giant kelp forests are foundation habitats that collapse in marine heatwaves; managers follow them with
+  satellite maps such as Kelpwatch (Landsat, 30 m, quarterly).
+- Earth foundation models (here OlmoEarth) can be fine-tuned into a kelp map from a few labels, and their confidence
+  is often used to decide where a person should check.
+- The labels they learn from and are scored against are themselves a product (Kelpwatch), so a model can look right,
+  and look sure where it is right, while sharing that product's mistakes.
+- Questions: can OlmoEarth map kelp on coasts it never saw (Q1, Q2c), does its confidence find its errors (Q2a, Q2b),
+  which map matches independent references where the maps disagree (NAIP, Planet, divers), and is the map useful for
+  ecology (Q3, canopy and warm water).
+
+## 2. Study area and data
+
+- The Santa Barbara Channel in 30 m habitat cells: train on the west coast, test on the middle and far coasts
+  (Figure 1).
+- Sentinel-2 L2A (April to June), Kelpwatch quarterly labels, NAIP aerial images (0.6 m) of 2020, 2022 and 2024,
+  Planet's September maps, diver surveys, and sea surface temperature for Q3.
+
+## 3. Methods
+
+- Model: OlmoEarth v1.2 Tiny fine-tuned on Kelpwatch labels; five local runs (seeds), kelp where at least 3 of 5 call
+  kelp; Studio runs as a check.
+- Baselines: two indices (KD, band 6 minus band 4, and NDVI) with cutoffs set on the train coast.
+- Confidence: u = 1 - |2P - 1|; ROC AUC of u for errors and the review curve, intervals by resampling whole
+  along-shore runs.
+- Blind NAIP labels: the labeler marks canopy pixels on each chip without seeing any map; a census of every
+  disagreement gives bounds (A - B - U) / N to (A - B + U) / N; samples are drawn and estimated with oe-inferencex.
+- Every test was written down and committed before its data was read (protocols/), and each result says whether it is
+  preregistered or exploratory.
+
+## 4. Results
+
+- Against Kelpwatch the map is very good on the held-out coasts in most years (Figure 5), and confidence finds the
+  disagreements (AUC 0.93 to 0.99; the least sure 10% of cells hold 80 to 99% of them) (Figure 3).
+- Q1: not shown to beat a simple index against Kelpwatch; Q2b: confidence orders cells better than NDVI, not clearly
+  better than KD; Q2c: labels from a new coast do not detectably help (Figure 4).
+- NAIP censuses (preregistered): OlmoEarth closer in 2020 (+0.11 to +0.97 points), Kelpwatch closer in 2022 (-1.34 to
+  -0.94), no clear difference in 2024 (-0.12 to +1.09) or over all three years (-0.44 to +0.39) (Figure 2).
+- On NAIP 2020 a fixed index did better than the model where the two differ: KD ahead by 0.4 to 4.3 points
+  (preregistered).
+- Confidence against NAIP: no relation in 2024 (pooled AUC 0.50 to 0.62), reversed in 2022 (0.11 to 0.29), and in 2020
+  the preregistered like-with-like test could not run (too few errors per group; pooled 0.44 to 0.53).
+- Planet and divers: no clear difference between OlmoEarth and Kelpwatch (preregistered).
+- Q3: canopy is lower when the water is warm on all three stretches (Spearman -0.37 to -0.50, preregistered).
+- By year: in 2026, a low-kelp year, the runs call about 1.5 times Kelpwatch's area (Figure 5).
+
+## 5. Discussion
+
+- Label-bias inheritance: the model learns Kelpwatch well, including where Kelpwatch is wrong, so its scores and its
+  confidence against Kelpwatch say little about the sea. This is not overfitting: it holds on coasts it never saw.
+- What the disagreements are: in all three NAIP years NAIP backs the map that calls kelp on 408 of 449 clear cells, so
+  most disagreements are partial canopy one map misses; which map "wins" a census then depends on which calls more of
+  it that year (exploratory).
+- Why the yearly answers differ: the mix of the two kinds of disagreement changes by year, which is why the 2020 plan
+  compared like with like.
+- What "knows where to check" can and cannot mean: confidence can order checks against the labels it learned from;
+  an honest error estimate needs labels from outside, drawn by design (oe-inferencex), not by confidence.
+- Next steps: independent, well-located references (drones, divers, small robots) sampled by design; Landsat as a
+  second input.
+- Limits: one labeler; NAIP is one day against a quarterly map; Kelpwatch's 20% canopy line; two test coasts; one
+  region.
+
+## 6. Conclusion
+
+Three or four sentences answering the title: the model maps kelp as well as its labels, its confidence finds where it
+differs from those labels, and only independent references sampled by design can say where it is wrong.
+
+## Appendix
+
+The frozen protocols (`protocols/`), the code and jobs (`kelp/`, `cluster/`), the Lean proofs for the Q3 test
+(`proofs/`), and the hand-label dataset (private on Hugging Face).
+
+## Figures
+
+1. Study area and cell roles. 2. NAIP censuses, 2020 to 2024. 3. Confidence against Kelpwatch. 4. Extra labels by
+coast. 5. Scores and called area by year.

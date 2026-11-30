@@ -19,29 +19,31 @@ far coasts. Land from Natural Earth.
 
 | Question | Answer so far |
 |---|---|
-| Q1: does it beat a simple index (KD, NDVI)? | Not shown |
+| Q1: does it beat a simple index (KD, NDVI)? | Not shown against Kelpwatch; on NAIP 2020, KD closer where the two differ (preregistered) |
 | SKeMa: does it beat a kelp model trained elsewhere? | Middle coast yes, far coast no clear difference (exploratory) |
 | Q2a: does low confidence mean an error? | Yes (AUC 0.93 to 0.99) |
 | Q2b: should a checker start with the least confident cells? | Yes; better than NDVI, no clear difference from KD |
 | Q2c: do labels from a new coast help more? | No detectable effect |
-| NAIP: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | Depends on the year: no clear difference in 2024, Kelpwatch closer in 2022 (preregistered censuses) |
+| NAIP: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | Depends on the year: OlmoEarth closer in 2020, Kelpwatch closer in 2022, no clear difference in 2024 or over all three (preregistered censuses) |
 | Planet and divers: is OlmoEarth closer than Kelpwatch to references not made from Landsat? | No clear difference (preregistered) |
 | Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; Spearman −0.37 to −0.50) |
 
 Every "error" in the table is a disagreement with Kelpwatch, which is why the disagreements were labeled blind on
-NAIP.
+NAIP. In all three years NAIP shows kelp on most cells where only one map calls kelp, so most disagreements are
+canopy the other map misses (408 of 449 clear cells; exploratory).
 
-![Error matrices of the 2024 and 2022 NAIP censuses, and the accuracy difference of OlmoEarth and Kelpwatch as bounds](docs/figures/naip.png)
+![Error matrices of the 2020, 2022 and 2024 NAIP censuses, and the accuracy difference of OlmoEarth and Kelpwatch as bounds](docs/figures/naip.png)
 
-**Figure 2.** (a, b) Every Q2 disagreement labeled on NAIP aerial imagery: rows are the map pattern, columns the NAIP
-class, shading the map NAIP backs. (c) Accuracy of OlmoEarth minus Kelpwatch; each bar counts every unclear cell for
-one map, then the other.
+**Figure 2.** (a to c) Every Q2 disagreement of 2020, 2022 and 2024 labeled on NAIP aerial imagery: rows are the map
+pattern, columns the NAIP class, shading the map NAIP backs. (d) Accuracy of OlmoEarth minus Kelpwatch; each bar
+counts every unclear cell for one map, then the other.
 
 ![ROC curves of each run's confidence for its errors, and the share of errors found as cells are checked least confident first](docs/figures/confidence.png)
 
 **Figure 3.** Confidence finds the disagreements with Kelpwatch (five local runs, 2024 Q2). (a) ROC curves.
 (b) Errors found as cells are checked least confident first: the first 10% holds 80 to 99% of them. Against NAIP it
-does not (AUC 0.50 to 0.62 in 2024, 0.11 to 0.29 in 2022; exploratory).
+does not (AUC 0.50 to 0.62 in 2024, 0.11 to 0.29 in 2022 and 0.44 to 0.53 in 2020; exploratory). The preregistered
+2020 test, comparing like with like, had too few errors per group to run.
 
 ![Far-coast F1 of every run by training labels, and precision against recall](docs/figures/models.png)
 
@@ -70,7 +72,7 @@ Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](
 
 ## Next
 
-1. NAIP 2020: a third census and two confirmatory tests ([`prereg_hand_labels_2020.md`](protocols/hand_labels/prereg_hand_labels_2020.md)).
+1. Write up the results ([outline](docs/outline.md)).
 2. Landsat 8/9 as a second input, with a two-sensor index as the baseline ([`prereg_landsat.md`](protocols/landsat/prereg_landsat.md), amendments 1 to 3).
 3. Exploratory, noted before the NAIP key was read: compare each hand label with its chip's near-infrared minus red,
    reported only and never used to change a label; and reuse the hand labels, rotated and mirrored, as training data

@@ -1,4 +1,4 @@
-# Hand labels on NAIP 2024 (AICR jobs 1682812, 1731043, 1734047 and the census, 1933880)
+# Hand labels on NAIP 2024, 2022 and 2020
 
 Moved from the README as written.
 
@@ -253,6 +253,92 @@ A first look at why (exploratory, after the estimate, from the files already on 
   and 38 kelp, the maps split on 3, and 16 were not scored. So the misses are canopy that is real on NAIP and visible
   on Sentinel-2, but thinner than what the runs learned to call kelp, mostly in places that were bare in 2024.
   Exploratory; one quarter, three scenes.
+
+## NAIP 2020 (prereg_hand_labels_2020.md; AICR jobs 1971941 and 1974595, 2026-11-29 and 30)
+
+The plan is [`prereg_hand_labels_2020.md`](../protocols/hand_labels/prereg_hand_labels_2020.md), frozen by the commit that adds it (f34171f), with its
+chip code in c7632bf and its estimate code in 15c5b13, all before any label was saved. It asks three questions on one
+set of labels: OlmoEarth or Kelpwatch (a third census), whether a run's confidence finds its NAIP errors when like is
+compared with like (a confirmatory test of the 2024 and 2022 looks), and OlmoEarth or KD. The imagery is NAIP 2020 from
+Microsoft Planetary Computer (collection `naip`), flown 21 and 22 May 2020 on these coasts (29 quarter-quads), so every
+scored cell passed the NAIP rule and no chip has grey pixels. Scratch had lost the 2020 Sentinel-2 windows, so KD was
+computed from the home backup of them. The logs and `results.json` are in `aicr_results/2026-11-30_naip2020_estimate/`.
+
+- Chips (job 1971941, CPU, 5 min 30 s): 10504 kept cells. OlmoEarth and Kelpwatch differ on 190 (only OlmoEarth calls
+  kelp on 122, only Kelpwatch on 68), so the Kelpwatch set is a census. OlmoEarth and KD differ on 490 (only KD calls
+  kelp on 446, only OlmoEarth on 44), and `oe-inferencex sample` drew 200 of them; 29 of those are also in the
+  Kelpwatch set. With 50 decoys where all three maps agree (25 kelp, 25 none): 411 chips, set `890fe267af2e5124`,
+  key.csv SHA-256 `190c023d…aed0`.
+- Labels: `hand_labels/naip2020/labels_890fe267af2e5124.csv`, committed (615f86d) and pushed before the estimate ran.
+  The saved times span 2 hours 7 minutes. Kelp 261, Little kelp 93, No kelp 44, Can't tell 13.
+- Estimate (job 1974595, CPU, 33 s, oe-inferencex 1.20.1): the plan's and the labels' hash checks and the 11 tests
+  passed.
+
+Decisions:
+1. **OlmoEarth closer to NAIP than Kelpwatch.** Of the 190 disagreements, OlmoEarth matches NAIP on 101, Kelpwatch on
+   44, and 45 are `?`. Counting each `?` both ways, the accuracy difference (OlmoEarth minus Kelpwatch) over the 10504
+   cells lies between +0.11 and +0.97 points, and oe-inferencex gives the same bounds and verdict.
+2. **Confidence: no answer.** The test needs every run to have at least 10 errors and 10 right calls in one of the four
+   groups (direction by the run's own call). Each run has 40 to 64 errors on the 145 clear cells, but spread over the
+   groups, so only 2 of the 5 runs meet the floor. For the record, with no decision: the five AUCs are 0.57 to 0.67,
+   mean 0.62 (0.45 to 0.71 over 18 along-shore runs, no resample left out), an interval that includes 0.5.
+3. **KD closer to NAIP than OlmoEarth.** On the 200 sampled cells OlmoEarth is right on 14, KD on 121, and 65 are `?`;
+   oe-inferencex puts KD ahead by 0.4 to 4.3 points over the 10504 cells (95% interval).
+
+Also reported, with no decision attached:
+- Question 1 by direction. Only OlmoEarth calls kelp (122): OlmoEarth right 91, Kelpwatch 10, `?` 21 (+0.57 to +0.97
+  points). Only Kelpwatch calls kelp (68): OlmoEarth 10, Kelpwatch 34, `?` 24 (-0.46 to 0.00).
+- By coast. Middle, 117 disagreements: OlmoEarth right on 55, Kelpwatch on 31, `?` 31 (-0.14 to +1.10 points over
+  its 4986 cells). Far, 73: 46, 13 and 14 (+0.34 to +0.85 over its 5518).
+- Base runs, right on the 190 (a `?` counted wrong, then right): ts_base_0 81 to 126, ts_base_1 105 to 150, ts_base_2
+  91 to 136, ts_base_3 101 to 146, ts_base_4 91 to 136.
+- Near a class line: 15 of the 190 (10 where only OlmoEarth calls kelp). With those moved to `?`: OlmoEarth 95,
+  Kelpwatch 43, `?` 52, and 0.00 to +0.99 points. The lower bound then touches 0, so unlike 2024 and 2022, the 2020
+  answer rests on how these 15 borderline cells were marked.
+- Decoys: a clear label matches the class all three maps give on 42 of 45 (93%; the flag is below 80%).
+- Marking: the canopy share of the visible pixels has a median of 37% where only OlmoEarth calls kelp, 24% where only
+  Kelpwatch does, 28% where only KD does, and 78% on the kelp decoys.
+- Question 2 as the earlier looks measured it (all clear cells pooled, cells resampled): AUC 0.44, 0.53, 0.47, 0.50 and
+  0.46, mean 0.48. Within direction: only OlmoEarth calls kelp (101 clear cells) mean 0.66 (0.43 to 0.75), only
+  Kelpwatch (44) mean 0.51 (0.33 to 0.67). In 2024 the pooled AUCs were 0.50 to 0.62 and in 2022 0.11 to 0.29.
+- Question 3 by direction, sample counts. Only KD calls kelp (182 drawn of 446): OlmoEarth right on 6, KD on 119, `?`
+  57. Only OlmoEarth calls kelp (18 drawn of 44): 8, 2 and 8. By coast: middle 133 drawn of 323 (7, 70, 56), far 67 of
+  167 (7, 51, 9). Kelpwatch matches a clear label on 18 of the 135 clear KD-set chips.
+- KD's 2020 scores against Kelpwatch with the 2024 cutoff: F1 0.92 on the train coast (precision 0.88, recall 0.98),
+  0.92 on the middle coast (0.86, 0.99) and 0.74 on the far coast (0.61, 0.94). In 2024 the same cutoff was strict on
+  the far coast (recall 0.49), so in 2020 it calls more kelp than Kelpwatch does, not less, and the KD set is mostly
+  cells only KD calls kelp, the reverse of what the plan expected. The plan names the older Sentinel-2 processing
+  baseline of 2020 as a limit; why the cutoff carries over this way is not tested here.
+- Pooled over 2020, 2022 and 2024 (30,246 cell-quarters): OlmoEarth 221, Kelpwatch 228, `?` 125, and -0.44 to +0.39
+  points, so no clear difference over the three years together.
+- Places seen before: 42 of the 411 chips are on cells shown in 2024 or 2022. Without them: question 1 OlmoEarth 89,
+  Kelpwatch 40, `?` 37 (+0.12 to +0.86 points); question 3 OlmoEarth 13, KD 115, `?` 55.
+
+Reading: in 2020, as in 2024, most disagreements are canopy that only OlmoEarth maps, and NAIP shows clear kelp on 91
+of those 122 cells, so OlmoEarth is closer. The margin is thin: the lower bound is +0.11 points, and it reaches 0 when
+the 15 borderline cells are moved to `?`. Over the three years, which map is closer to NAIP depends on the year, and
+pooled, neither is. A fixed index did better than OlmoEarth where the two differ in 2020: KD's extra kelp, which
+Kelpwatch and OlmoEarth both call none, is mostly real on NAIP (Kelp 108, Little kelp 51, No kelp 4 of the 163 chips
+only KD calls kelp). In the plan's words, this means an untuned index at this cutoff in this year did at least as well,
+not that OlmoEarth loses to every simple method. Confidence could not be tested as planned; the looks that could be made
+show no relation.
+
+A look across the three years (exploratory, written after the 2020 results were read; no decision): where two maps
+disagree, NAIP shows kelp far more often than no kelp, whichever map calls kelp.
+
+| Year | Only OlmoEarth calls kelp: NAIP Kelp, No kelp, `?` | Only Kelpwatch calls kelp: NAIP Kelp, No kelp, `?` |
+|---|---|---|
+| 2024 | 102, 19, 59 | 36, 1, 1 |
+| 2022 | 17, 1, 13 | 128, 0, 7 |
+| 2020 | 91, 10, 21 | 34, 10, 24 |
+
+On the 449 clear cells NAIP backs the map that calls kelp on 408 (91%), and on 2020's KD set it backs KD on 108 of 112.
+So most disagreements between these 30 m maps are canopy the other map misses, not kelp that is not there, and in a
+census of disagreements the map that calls more of this canopy in a year comes out closer. In 2020 the canopy in
+these cells is partial (medians of 24 to 37% of the visible pixels, against 78% on the kelp decoys), as at bed edges
+or in thin canopy, where a one-day 0.6 m snapshot, a quarterly 30 m map and a small offset between grids can all
+differ; the cells only Kelpwatch calls kelp were denser in 2022 (median 60%) and on the 16 such census chips of 2024
+(90%). This look does not separate those causes.
 
 The three hand-label sets (labels, keys and chips) are also in a private Hugging Face dataset,
 `2imi9/kelpcheck-hand-labels` (574 files, 378 MB, uploaded 2026-11-28 by `cluster/hf_hand_labels_upload.sh`; its card

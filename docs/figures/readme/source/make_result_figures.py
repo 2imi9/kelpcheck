@@ -12,8 +12,9 @@ the figure (the captions are in the README), panel letters, a colorblind-safe pa
 
 Plotting only. Every number comes from a file an AICR job wrote, and nothing here is a new result:
 - data/processed/habitat_cells.csv (the habitat cells and their roles)
-- the two NAIP censuses: aicr_results/2026-11-27_census_estimate/results.json (2024) and
-  aicr_results/2026-11-28_naip2022_estimate/estimate/results.json (2022, with both years pooled)
+- the three NAIP censuses: aicr_results/2026-11-27_census_estimate/results.json (2024),
+  aicr_results/2026-11-28_naip2022_estimate/estimate/results.json (2022) and
+  aicr_results/2026-11-30_naip2020_estimate/estimate/results.json (2020, question 1, with the three years pooled)
 - data/processed/predictions/ts_base_<i>_2024Q2_cells.csv, outputs/seed_runs_ts_2024Q2.csv and
   outputs/threshold_transfer_2024Q2.csv, copied from ~/kelp_thesis on AICR. Measures as in
   legacy/2026-11/scripts/19_brainstorm_figures.py; the cells, errors, AUC and share found in the first 10% must equal
@@ -44,8 +45,9 @@ FIG = ROOT / "docs" / "figures"
 PRED = ROOT / "data" / "processed" / "predictions"
 LAND = ROOT / "data" / "external" / "natural_earth_10m_land" / "ne_10m_land.shp"  # naciscdn.org/naturalearth
 LOG = ROOT / "aicr_results" / "2026-10-31_brainstorm_figures" / "figures_log_1632585.txt"
-CENSUS = {2024: ROOT / "aicr_results" / "2026-11-27_census_estimate" / "results.json",
-          2022: ROOT / "aicr_results" / "2026-11-28_naip2022_estimate" / "estimate" / "results.json"}
+CENSUS = {2020: ROOT / "aicr_results" / "2026-11-30_naip2020_estimate" / "estimate" / "results.json",
+          2022: ROOT / "aicr_results" / "2026-11-28_naip2022_estimate" / "estimate" / "results.json",
+          2024: ROOT / "aicr_results" / "2026-11-27_census_estimate" / "results.json"}
 PRESENT, ABSENT = 1, 0  # kelp.metrics
 BASE = [f"ts_base_{i}" for i in range(5)]
 COASTS = {"test_unseen": "Middle coast", "test_far": "Far coast"}
@@ -156,27 +158,32 @@ def study_area():
 
 
 def naip():
-    res = {yr: json.loads(p.read_text()) for yr, p in CENSUS.items()}
+    raw = {yr: json.loads(p.read_text()) for yr, p in CENSUS.items()}
+    # 2024 and 2022 keep the census at the top level ("main", "by_part"); the 2020 plan calls it question 1.
+    q1 = {yr: (r["main"], r["by_part"]) if "main" in r else (r["question_1"], r["question_1"]["by_part"])
+          for yr, r in raw.items()}
     parts = [("OlmoEarth kelp, Kelpwatch none", "OlmoEarth kelp,\nKelpwatch none"),
              ("Kelpwatch kelp, OlmoEarth none", "Kelpwatch kelp,\nOlmoEarth none")]
-    for r in res.values():  # the two directions add up to the census
-        m, bp = r["main"], r["by_part"]
+    for m, bp in q1.values():  # the two directions add up to the census
         for k in ("n_disagree", "a_right", "b_right", "unjudged"):
             assert m[k] == sum(bp[p][k] for p, _ in parts), k
-    pooled = res[2022]["pooled"]
-    assert pooled["a_right"] == sum(r["main"]["a_right"] for r in res.values())
-    assert res[2022]["beside_2024"]["2024 census"]["difference"] == res[2024]["main"]["difference"]
+    assert raw[2022]["pooled"]["a_right"] == q1[2022][0]["a_right"] + q1[2024][0]["a_right"]
+    assert raw[2022]["beside_2024"]["2024 census"]["difference"] == q1[2024][0]["difference"]
+    pooled = raw[2020]["pooled_three_years"]
+    for k in ("a_right", "b_right", "unjudged"):
+        assert pooled[k] == sum(m[k] for m, _ in q1.values()), k
+    assert pooled["cell_quarters"] == sum(m["n_population"] for m, _ in q1.values())
 
     # Error matrix: rows are the map pattern, columns the NAIP reference class. A cell is shaded by the map NAIP backs
-    # there (OlmoEarth blue, Kelpwatch orange, neither grey), darker for more cells, on one scale for both years.
+    # there (OlmoEarth blue, Kelpwatch orange, neither grey), darker for more cells, on one scale for all years.
     cols = ["Kelp", "Little kelp or\ncan't tell", "No kelp"]
     who = [[BLUE, GREY, ORANGE], [ORANGE, GREY, BLUE]]
     order = [("a_right", "unjudged", "b_right"), ("b_right", "unjudged", "a_right")]
-    counts = {yr: [[r["by_part"][parts[j][0]][k] for k in order[j]] for j in range(2)] for yr, r in res.items()}
+    counts = {yr: [[bp[parts[j][0]][k] for k in order[j]] for j in range(2)] for yr, (_, bp) in q1.items()}
     top = max(v for n in counts.values() for row in n for v in row)
-    fig = plt.figure(figsize=(WIDTH, 2.55))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.05], left=0.14, right=0.985, bottom=0.3, top=0.74, wspace=0.16)
-    for i, (yr, r) in enumerate(res.items()):
+    fig = plt.figure(figsize=(WIDTH, 4.3))
+    gs = fig.add_gridspec(1, 3, left=0.14, right=0.985, bottom=0.55, top=0.81, wspace=0.18)
+    for i, (yr, (m, _)) in enumerate(q1.items()):
         n = counts[yr]
         ax = fig.add_subplot(gs[i])
         ax.set(xlim=(0, 3), ylim=(2, 0))
@@ -200,23 +207,19 @@ def naip():
         ax.tick_params(length=0)
         for sp in ax.spines.values():
             sp.set_visible(True)
-        m = r["main"]
-        ax.text(1.5, 2.12, f"OlmoEarth right {m['a_right']}, Kelpwatch right {m['b_right']},\nunclear "
-                           f"{m['unjudged']}; {m['n_disagree']} of {m['n_population']:,} cells disagree",
-                ha="center", va="top", fontsize=7.5, linespacing=1.3)
-        fig.text(0.008 if i == 0 else ax.get_position().x0 - 0.012, 0.93, "ab"[i], fontsize=10, fontweight="bold",
+        ax.text(1.5, 2.12, f"OlmoEarth right {m['a_right']}, Kelpwatch {m['b_right']},\nunclear "
+                           f"{m['unjudged']}; {m['n_disagree']} of {m['n_population']:,} disagree",
+                ha="center", va="top", fontsize=7, linespacing=1.3)
+        fig.text(0.008 if i == 0 else ax.get_position().x0 - 0.014, 0.955, "abc"[i], fontsize=10, fontweight="bold",
                  va="center", ha="left")
     fig.legend(handles=[Patch(color=c, label=l) for c, l in [(BLUE, "NAIP backs OlmoEarth"),
                                                               (ORANGE, "NAIP backs Kelpwatch"), (GREY, "Unclear")]],
-               loc="lower left", bbox_to_anchor=(0.13, 0.0), ncol=3, handlelength=1.0, handleheight=1.0,
+               loc="lower left", bbox_to_anchor=(0.13, 0.385), ncol=3, handlelength=1.0, handleheight=1.0,
                columnspacing=1.5)
 
     # Accuracy difference over all kept cells, as bounds: every unclear cell counted for one map, then the other.
-    f = fig.add_subplot(gs[2])
-    pos = f.get_position()
-    f.set_position([pos.x0 + 0.075, pos.y0, pos.width - 0.075, pos.height])
-    rows = [("2024", res[2024]["main"]["difference"]), ("2022", res[2022]["main"]["difference"]),
-            ("Both years", pooled["difference"])]
+    f = fig.add_axes([0.36, 0.115, 0.5, 0.22])
+    rows = [(str(yr), m["difference"]) for yr, (m, _) in q1.items()] + [("All three years", pooled["difference"])]
     for y, (lab, (lo, hi)) in enumerate(rows):
         lo, hi = lo * 100, hi * 100
         col = BLUE if lo > 0 else ORANGE if hi < 0 else "k"
@@ -224,11 +227,11 @@ def naip():
         f.text((lo + hi) / 2, y - 0.2, f"{lo:+.2f} to {hi:+.2f}".replace("-", "−"), ha="center", va="bottom",
                fontsize=7, bbox=dict(fc="white", ec="none", pad=0.6))
     f.axvline(0, color="0.4", lw=0.7, ls=(0, (3, 2)))
-    f.set(ylim=(2.5, -0.7), xlim=(-1.6, 1.4))
-    f.set_yticks(range(3), [r[0] for r in rows])
+    f.set(ylim=(len(rows) - 0.5, -0.8), xlim=(-1.6, 1.4))
+    f.set_yticks(range(len(rows)), [r[0] for r in rows])
     f.tick_params(axis="y", length=0)
-    f.set_xlabel("OlmoEarth − Kelpwatch\naccuracy (percentage points)")
-    fig.text(f.get_position().x0 - 0.085, 0.93, "c", fontsize=10, fontweight="bold", va="center", ha="left")
+    f.set_xlabel("OlmoEarth − Kelpwatch accuracy (percentage points)")
+    fig.text(0.008, 0.355, "d", fontsize=10, fontweight="bold", va="center", ha="left")
     save(fig, "naip.png")
 
 
