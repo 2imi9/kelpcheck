@@ -1,4 +1,4 @@
-"""Q3 (prereg_Q3_sst.md): is kelp canopy lower than normal for the season during or after warmer-than-normal quarters?
+"""Q3 (protocols/q3/prereg_Q3_sst.md): is kelp canopy lower than normal for the season during or after warmer-than-normal quarters?
 The lagged Spearman correlation of the deseasonalized Kelpwatch canopy with the MUR SST anomaly, per stretch. The
 decision is one circular-shift test per stretch on the strongest lag; block-bootstrap intervals describe each lag.
 
@@ -210,8 +210,9 @@ def main(argv=None):
 
     out = C.OUTPUTS / "q3"
     out.mkdir(parents=True, exist_ok=True)
-    digest = {f: hashlib.sha256((C.ROOT / f).read_bytes()).hexdigest() for f in ("prereg_Q3_sst.md", "kelp/q3.py")}
-    meta = {"plan": "prereg_Q3_sst.md", "files_sha256": digest,  # which plan and code made this file
+    digest = {f: hashlib.sha256((C.ROOT / f).read_bytes()).hexdigest()
+              for f in ("protocols/q3/prereg_Q3_sst.md", "kelp/q3.py")}
+    meta = {"plan": "protocols/q3/prereg_Q3_sst.md", "files_sha256": digest,  # which plan and code made this file
             "start": START, "end": END, "base_years": BASE, "eps_km2": EPS, "lags": list(LAGS), "alpha": ALPHA,
             "min_shift": MIN_SHIFT, "block": BLOCK, "n_boot": N_BOOT, "level": LEVEL, "event": EVENT,
             "variants": VARIANTS}

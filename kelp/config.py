@@ -1,6 +1,6 @@
 """Shared paths, region, and label rules for the kelp thesis.
 
-Every script imports from here so the rules in HANDOFF.md section 4 live in one place.
+Every script imports from here so the rules in docs/handoff.md section 4 live in one place.
 """
 
 from pathlib import Path
@@ -32,7 +32,7 @@ SBC_BBOX = {"lon_min": -120.65, "lon_max": -119.00, "lat_min": 33.85, "lat_max":
 PIXEL_M = 30.0
 PIXEL_AREA_M2 = PIXEL_M * PIXEL_M
 
-# Label rules (HANDOFF.md section 4).
+# Label rules (docs/handoff.md section 4).
 YEARS = (2016, 2024)  # inclusive; Sentinel-2 and Kelpwatch overlap
 PRESENT_MIN_FRACTION = 0.2  # fraction >= 0.2 is "kelp present"
 # fraction == 0 in a habitat cell is "no kelp"; 0 < fraction < 0.2 is excluded (not trained, not scored)

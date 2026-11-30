@@ -1,4 +1,4 @@
-"""Landsat (prereg_landsat.md): does adding Landsat 8/9 to Sentinel-2 change how well OlmoEarth Tiny ranks kelp on the
+"""Landsat (protocols/landsat/prereg_landsat.md): does adding Landsat 8/9 to Sentinel-2 change how well OlmoEarth Tiny ranks kelp on the
 far coast in 2024 Q2? Also reported, with no decision: every measure and arm on both test coasts, the NAIP
 disagreements, and the Landsat-only runs in each year from 2013 to 2026.
 
@@ -59,7 +59,7 @@ ALPHA = 0.05
 MEASURES = ["ap", "f1_called", "f1_at_kw", "precision", "recall", "f1_best", "f1_val_t", "auc_conf", "caught10"]
 YEAR_MEASURES = ["ap", "f1_called", "f1_at_kw", "precision", "recall", "auc_conf", "caught10"]
 EXPECT_NAIP_CLEAR = 73  # disagreements labeled kelp or no kelp in the first check (27 of 100 were little kelp)
-# Amendment 2: the two NAIP censuses. Their counts, which the code asserts (prereg_landsat_amendment2_naip.md).
+# Amendment 2: the two NAIP censuses. Their counts, which the code asserts (protocols/landsat/prereg_landsat_amendment2_naip.md).
 CENSUS_YEARS = (2024, 2022)
 EXPECT_CENSUS = {2024: {"cells": 218, "clear": 158, "kelp": 138, "none": 20, "kelpwatch_only": 38,
                         "olmoearth_only": 180},
@@ -69,7 +69,8 @@ EXPECT_KEPT = {2024: 9926, 2022: 9816}
 PARTS = ("kelpwatch_only", "olmoearth_only")
 TESTED = ["matches", "kelpwatch_only_called_kelp", "olmoearth_only_called_kelp"]  # the counts that get a p
 LANDSAT, LANDSAT_GROUPS = "landsat", 3
-FILES = ("prereg_landsat.md", "prereg_landsat_amendment1_usgs.md", "prereg_landsat_amendment2_naip.md",
+FILES = ("protocols/landsat/prereg_landsat.md", "protocols/landsat/prereg_landsat_amendment1_usgs.md",
+         "protocols/landsat/prereg_landsat_amendment2_naip.md",
          "kelp/landsat.py", "kelp/seeds.py", "cluster/landsat_layer.json", "cluster/usgs_landsat_kelp.py")
 
 

@@ -7,7 +7,7 @@
 #SBATCH -t 12:00:00
 #SBATCH -o /home/qi_zim_neu/kelp_thesis/slurm/%x-%A_%a.out
 #SBATCH --array=0-14%1
-# The landsat layer for every window group of the Landsat dataset (prereg_landsat.md, amendment 1): task 0 = label_q2,
+# The landsat layer for every window group of the Landsat dataset (protocols/landsat/prereg_landsat.md, amendment 1): task 0 = label_q2,
 # then predict_2013 to predict_2026, one group at a time so no scene is written by two tasks at once; a group reuses
 # the scenes earlier groups downloaded. Each task lists scenes (prepare, USGS scene search), downloads the picked
 # scenes whole into the tile store (ingest; cluster/usgs_landsat_kelp.py skips scenes already there) and crops the

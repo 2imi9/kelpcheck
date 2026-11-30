@@ -1,4 +1,4 @@
-"""Hand-label check, step 3 (prereg_hand_labels_2024.md with amendments 1 to 3): join the saved labels to the key and
+"""Hand-label check, step 3 (protocols/hand_labels/prereg_hand_labels_2024.md with amendments 1 to 3): join the saved labels to the key and
 compute the measures.
 
 Input:  <dir>/key/key.csv, pairs.csv, pairs.json, olmoearth_2024Q2.tif, kelpwatch_2024Q2.tif   from script 23
@@ -247,11 +247,11 @@ def main(argv=None):
                      f"{gp.changed_px.median():.0f}, the color marking alone gives another class on {other}")
         print(line)
 
-    summary = {"protocol_sha256": sha256(ROOT / "prereg_hand_labels_2024.md"),
-               "amendment1_sha256": sha256(ROOT / "prereg_hand_labels_2024_amendment1.md"),
-               "amendment2_sha256": sha256(ROOT / "prereg_hand_labels_2024_amendment2.md"),
-               "amendment3_sha256": sha256(ROOT / "prereg_hand_labels_2024_amendment3.md"), "labels": labels.name,
-               "labels_sha256": sha256(labels), "key_sha256": sha256(key / "key.csv"), "chip_set": chip_set,
+    summary = {"protocol_sha256": sha256(ROOT / "protocols/hand_labels/prereg_hand_labels_2024.md"),
+               "amendment1_sha256": sha256(ROOT / "protocols/hand_labels/prereg_hand_labels_2024_amendment1.md"),
+               "amendment2_sha256": sha256(ROOT / "protocols/hand_labels/prereg_hand_labels_2024_amendment2.md"),
+               "amendment3_sha256": sha256(ROOT / "protocols/hand_labels/prereg_hand_labels_2024_amendment3.md"),
+               "labels": labels.name, "labels_sha256": sha256(labels), "key_sha256": sha256(key / "key.csv"), "chip_set": chip_set,
                "olmoearth_inferencex": ver, "sample_drawn_with": drawn,
                "labeled_from": lab.labeled_at.min(), "labeled_to": lab.labeled_at.max(),
                "main": {q: main[q] for q in KEEP}, "decision": DECISION[main["verdict"]], "by_part": by_part,

@@ -1,4 +1,4 @@
-"""Hand-label check, step 1 (prereg_hand_labels_2024.md): draw the cells, fetch their NAIP 2024 chips, write the key.
+"""Hand-label check, step 1 (protocols/hand_labels/prereg_hand_labels_2024.md): draw the cells, fetch their NAIP 2024 chips, write the key.
 
 Input:  data/processed/predictions/ts_base_<i>_2024Q2_cells.csv   script 08, the five base local runs (cells, labels,
                                                                   calls)

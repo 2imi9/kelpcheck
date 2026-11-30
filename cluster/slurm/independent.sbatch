@@ -6,7 +6,7 @@
 #SBATCH --mem=8G
 #SBATCH -t 00:30:00
 #SBATCH -o /home/qi_zim_neu/kelp_thesis/slurm/%x-%j.out
-# prereg_independent_refs.md: OlmoEarth and Kelpwatch against Planet's September maps and SBC LTER divers. Needs the
+# protocols/independent_refs/prereg_independent_refs.md: OlmoEarth and Kelpwatch against Planet's September maps and SBC LTER divers. Needs the
 # base runs' scored cells for 2016 to 2026 (predict_years.sbatch for 2016 to 2023), the Planet grid file, the diver
 # tables in data/raw/sbc_lter/ and the two hand-label folders. CPU only, no network.
 set -euo pipefail

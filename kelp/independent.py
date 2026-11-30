@@ -1,4 +1,4 @@
-"""Independent references (prereg_independent_refs.md): against Planet's September kelp maps, made from PlanetScope and
+"""Independent references (protocols/independent_refs/prereg_independent_refs.md): against Planet's September kelp maps, made from PlanetScope and
 not from Landsat, is OlmoEarth's April to June map closer than Kelpwatch's on the two coasts no model trained on, over
 2017 to 2024? Also reported, with no decision: other Planet thresholds, each coast alone, Planet on the 218 NAIP
 disagreements, and how well each map tracks the SBC LTER diver measures from year to year near the diver sites.
@@ -40,7 +40,7 @@ THRESHOLDS = {"main": 0.2, "any": 0.0, "half": 0.5}  # Planet kelp at this canop
 MIN_PLANET_KELP = 30  # a year with fewer Planet kelp cells (both coasts together) is left out and listed
 MAPS = ("olmoearth", "kelpwatch_20", "kelpwatch_any")
 ALPHA = 0.05
-FILES = ("prereg_independent_refs.md", "kelp/independent.py")
+FILES = ("protocols/independent_refs/prereg_independent_refs.md", "kelp/independent.py")
 # SBC LTER divers (CC BY 4.0), downloaded from EDI on 2026-11-27; both tables match the MD5 in their metadata.
 SBC = C.RAW / "sbc_lter"
 SEASONAL = SBC / "knb-lter-sbc.178.3" / "SBS_Kelp_All_Years_20260311.csv"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""README "Still to do" item 5 (exploratory_skema_2024.md), step 1: the Sentinel-2 scenes SKeMa is given.
+"""README "Still to do" item 5 (protocols/exploratory/exploratory_skema_2024.md), step 1: the Sentinel-2 scenes SKeMa is given.
 
 Input:  <dataset>/windows/<group>/<window>/metadata.json, items.json     the scenes each window read, in order
         <dataset>/windows/<group>/<window>/layers/sentinel2_l2a*/<bands>/geotiff.tif   the stored bands (reader check)
@@ -55,7 +55,7 @@ CLOUD = (3, 8, 9, 10)  # scene classification: cloud shadow, cloud medium and hi
 PERIODS = [["2024-04-01T12:00:00+00:00", "2024-05-01T12:00:00+00:00"],
            ["2024-05-01T12:00:00+00:00", "2024-05-31T12:00:00+00:00"],
            ["2024-05-31T12:00:00+00:00", "2024-06-30T12:00:00+00:00"]]
-# The ten scenes of exploratory_skema_2024.md; the script stops if the windows' items give any other set.
+# The ten scenes of protocols/exploratory/exploratory_skema_2024.md; the script stops if the windows' items give any other set.
 SCENES = {
     "T10SGD_20240410": "S2A_MSIL2A_20240410T183921_R070_T10SGD_20240411T021526",
     "T10SGD_20240525": "S2B_MSIL2A_20240525T183919_R070_T10SGD_20240525T231748",

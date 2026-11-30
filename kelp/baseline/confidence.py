@@ -5,7 +5,7 @@ Input:  data/processed/predictions/<name>_<year>Q2_cells.csv           script 08
         data/processed/predictions/index_{kd,ndvi}_<year>Q2_cells.csv  script 20, cell index values
 Output: outputs/index_confidence_<year>Q2.csv
 
---year defaults to 2024. 2025 and 2026 are the preregistered test (prereg_Q2b_2025_2026.md): the five base local runs
+--year defaults to 2024. 2025 and 2026 are the preregistered test (protocols/q2b/prereg_Q2b_2025_2026.md): the five base local runs
 only, and the 2024 training-coast cutoffs, not re-tuned (as script 20 --year).
 
 Same scored cells, cutoffs and along-shore runs as script 20. Each method ranks the cells of a test coast from least to

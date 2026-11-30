@@ -26,11 +26,11 @@ python -m kelp <command> --help
 | `skema-compare` | `kelp/skema.py` | `scripts/26_skema_compare.py` (item 5) |
 | `census-sample` | `kelp/handlabels/census_sample.py` | new: the NAIP census chips (amendment 4) |
 | `census-estimate` | `kelp/handlabels/census_estimate.py` | new: the NAIP census result (amendment 4) |
-| `q3` | `kelp/q3.py` | new: Q3, SST against canopy (`prereg_Q3_sst.md`) |
-| `q3-calibration` | `kelp/q3_calibration.py` | new: how far the Q3 shift test can be trusted (`exploratory_q3_calibration.md`) |
+| `q3` | `kelp/q3.py` | new: Q3, SST against canopy ([`prereg_Q3_sst.md`](../protocols/q3/prereg_Q3_sst.md)) |
+| `q3-calibration` | `kelp/q3_calibration.py` | new: how far the Q3 shift test can be trusted ([`exploratory_q3_calibration.md`](../protocols/exploratory/exploratory_q3_calibration.md)) |
 | `seed-summary` | `kelp/seeds.py` | `scripts/18_seed_summary.py` (Q2c with seeds; moved for the Landsat plan) |
-| `landsat` | `kelp/landsat.py` | new: Landsat against Sentinel-2 (`prereg_landsat.md`) |
-| `independent` | `kelp/independent.py` | new: Planet September maps and SBC LTER divers (`prereg_independent_refs.md`) |
+| `landsat` | `kelp/landsat.py` | new: Landsat against Sentinel-2 ([`prereg_landsat.md`](../protocols/landsat/prereg_landsat.md)) |
+| `independent` | `kelp/independent.py` | new: Planet September maps and SBC LTER divers ([`prereg_independent_refs.md`](../protocols/independent_refs/prereg_independent_refs.md)) |
 
 What changed in each module: the path hacks and file-path imports became package imports (`kelp.baseline.index`
 is what the scripts loaded as `s20`, and so on), the main block became `main(argv)`, and the usage lines in the

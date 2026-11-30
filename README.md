@@ -70,8 +70,8 @@ Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](
 
 ## Next
 
-1. NAIP 2020: a third census and two confirmatory tests (`prereg_hand_labels_2020.md`).
-2. Landsat 8/9 as a second input, with a two-sensor index as the baseline (`prereg_landsat.md`, amendments 1 to 3).
+1. NAIP 2020: a third census and two confirmatory tests ([`prereg_hand_labels_2020.md`](protocols/hand_labels/prereg_hand_labels_2020.md)).
+2. Landsat 8/9 as a second input, with a two-sensor index as the baseline ([`prereg_landsat.md`](protocols/landsat/prereg_landsat.md), amendments 1 to 3).
 3. Exploratory, noted before the NAIP key was read: compare each hand label with its chip's near-infrared minus red,
    reported only and never used to change a label; and reuse the hand labels, rotated and mirrored, as training data
    with a new blind test set.
@@ -84,15 +84,15 @@ Each was recorded here before the data it governs was read.
 
 | File | Frozen | SHA-256 |
 |---|---|---|
-| `prereg_Q2b_2025_2026.md` (shared before running) | 2026-11-05 | `4d4326915a3a6b0f3aca68a6e42dda42baf05745a6279015ea555a0ed87856c9` |
-| `prereg_hand_labels_2024.md` | 2026-11-06 | `e0550b0fb433f775ac2a8731aa7b788ed816a4ff116064d3f7d5d54ce85e0490` |
-| `prereg_hand_labels_2024_amendment1.md` | 2026-11-06 | `8581d88f7178c759698e6dd0fca196e014f311fbf62d5083a6e4741e478f760c` |
-| `prereg_hand_labels_2024_amendment2.md` | 2026-11-06 | `7c77fe90f581f7fdc5f277c7bf4bf1102bba81478ea85e1736796ee45b40b8e5` |
-| `prereg_hand_labels_2024_amendment3.md` | 2026-11-09 | `5affc5b50cb3ff87e410946c4a049f2626e8686df3a70381c3a7ef037684a5b3` |
+| [`prereg_Q2b_2025_2026.md`](protocols/q2b/prereg_Q2b_2025_2026.md) (shared before running) | 2026-11-05 | `4d4326915a3a6b0f3aca68a6e42dda42baf05745a6279015ea555a0ed87856c9` |
+| [`prereg_hand_labels_2024.md`](protocols/hand_labels/prereg_hand_labels_2024.md) | 2026-11-06 | `e0550b0fb433f775ac2a8731aa7b788ed816a4ff116064d3f7d5d54ce85e0490` |
+| [`prereg_hand_labels_2024_amendment1.md`](protocols/hand_labels/prereg_hand_labels_2024_amendment1.md) | 2026-11-06 | `8581d88f7178c759698e6dd0fca196e014f311fbf62d5083a6e4741e478f760c` |
+| [`prereg_hand_labels_2024_amendment2.md`](protocols/hand_labels/prereg_hand_labels_2024_amendment2.md) | 2026-11-06 | `7c77fe90f581f7fdc5f277c7bf4bf1102bba81478ea85e1736796ee45b40b8e5` |
+| [`prereg_hand_labels_2024_amendment3.md`](protocols/hand_labels/prereg_hand_labels_2024_amendment3.md) | 2026-11-09 | `5affc5b50cb3ff87e410946c4a049f2626e8686df3a70381c3a7ef037684a5b3` |
 | hand-label `key.csv` (on AICR only, job 1682812) | 2026-11-06 | `b19a27b7663976cac1ffd004a0a3dd32fb1e1a3880798fcf4941895845b14e94` |
 | `hand_labels/labels_830c1342a72bfe59.csv` | 2026-11-09 | `b02811706e26981aef67696eee4adaa104c689b0fa760a5c7d3568a5206f3d8f` |
-| `exploratory_naip_confidence_2024.md` (item 7, exploratory) | 2026-11-09 | `05abb40338c23f17261b98b2ce8a40cfbf25bf922bed5dd5ccd7331eda245994` |
-| `exploratory_skema_2024.md` (item 5, exploratory) | 2026-11-10 | `ab53e3ddf99ba5c415002b6aabaed8160d09ece12c36c652a472d920e9e30496` |
+| [`exploratory_naip_confidence_2024.md`](protocols/exploratory/exploratory_naip_confidence_2024.md) (item 7, exploratory) | 2026-11-09 | `05abb40338c23f17261b98b2ce8a40cfbf25bf922bed5dd5ccd7331eda245994` |
+| [`exploratory_skema_2024.md`](protocols/exploratory/exploratory_skema_2024.md) (item 5, exploratory) | 2026-11-10 | `ab53e3ddf99ba5c415002b6aabaed8160d09ece12c36c652a472d920e9e30496` |
 
 From amendment 4 on, a file is frozen by the git commit that adds it (`git log -- <file>` shows when), not by a hash
 in this table.

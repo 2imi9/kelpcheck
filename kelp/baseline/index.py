@@ -9,7 +9,7 @@ Output: outputs/index_baseline_<year>Q2.csv    F1, precision and recall per coas
         data/processed/predictions/index_kd_<year>Q2_cells.csv, index_ndvi_<year>Q2_cells.csv   per-cell index values
 
 --year defaults to 2024 and --group to predict_<year>. Other years are for the preregistered test
-(prereg_Q2b_2025_2026.md): only the five base local runs are read (the first Studio run has no cells for those years),
+(protocols/q2b/prereg_Q2b_2025_2026.md): only the five base local runs are read (the first Studio run has no cells for those years),
 and the training-coast cutoffs are the 2024 ones (job 1658231), not re-tuned.
 
 The indices follow Mora-Soto et al. 2020 (Remote Sensing 12(4):694, section 2.2 and Table 2): pixels with

@@ -1,4 +1,4 @@
-"""Preregistered Q2b test: the main measure, pooled over 2025 and 2026 and both test coasts (prereg_Q2b_2025_2026.md;
+"""Preregistered Q2b test: the main measure, pooled over 2025 and 2026 and both test coasts (protocols/q2b/prereg_Q2b_2025_2026.md;
 its SHA-256 is in README "Still to do").
 
 Input:  what script 21 --year 2025 and --year 2026 read (script 08's cells of the five base local runs, script 20's

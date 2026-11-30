@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""README "Still to do" item 5 (exploratory_skema_2024.md), steps 2 to 5: SKeMa on each scene, then the maps.
+"""README "Still to do" item 5 (protocols/exploratory/exploratory_skema_2024.md), steps 2 to 5: SKeMa on each scene, then the maps.
 
     venv_skema/bin/python cluster/skema_predict.py time --weights <dir> --tiles 1324
     venv_skema/bin/python cluster/skema_predict.py run  --weights <dir> --out <out>
@@ -54,7 +54,7 @@ MEAN10 = [208.88829040527344, 270.1573181152344, 152.23983764648438, 986.3375244
           0.05615551024675369, 0.16349990665912628, -0.16349990665912628, 1.635742425918579, 0.10964486002922058]
 STD10 = [159.06369018554688, 218.41119384765625, 208.40899658203125, 1296.7060546875, 379.7621765136719,
          0.6531456708908081, 0.7117241024971008, 0.7117241024971008, 3.844733953475952, 0.39051857590675354]
-LIMIT_S = 2 * 3600  # exploratory_skema_2024.md: stop if the tiles would take over 2 hours
+LIMIT_S = 2 * 3600  # protocols/exploratory/exploratory_skema_2024.md: stop if the tiles would take over 2 hours
 WINDOW_PX = 128
 PACKAGES = ("skema-kelp", "torch", "torchvision", "timm", "segmentation-models-pytorch", "pytorch-lightning", "numpy",
             "rasterio", "geopandas", "shapely")

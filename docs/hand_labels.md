@@ -2,8 +2,8 @@
 
 Moved from the README as written.
 
-The protocol is `prereg_hand_labels_2024.md` with amendments 1 to 3 (`prereg_hand_labels_2024_amendment1.md`,
-`prereg_hand_labels_2024_amendment2.md`, `prereg_hand_labels_2024_amendment3.md`). On each chip the labeler clicks
+The protocol is [`prereg_hand_labels_2024.md`](../protocols/hand_labels/prereg_hand_labels_2024.md) with amendments 1 to 3 ([`prereg_hand_labels_2024_amendment1.md`](../protocols/hand_labels/prereg_hand_labels_2024_amendment1.md),
+[`prereg_hand_labels_2024_amendment2.md`](../protocols/hand_labels/prereg_hand_labels_2024_amendment2.md), [`prereg_hand_labels_2024_amendment3.md`](../protocols/hand_labels/prereg_hand_labels_2024_amendment3.md)). On each chip the labeler clicks
 pixels of floating canopy; every cell pixel whose color (red, green, blue, near-infrared) lies within the tolerance of a
 picked color is marked canopy, and white pixels (glare, foam) count as neither. The labeler corrects the marking if
 needed, and the class follows from the canopy share of the visible pixels. The imagery is NAIP 2024 (0.6 m, four bands) from USDA's NAIP image
@@ -96,7 +96,7 @@ snapshot per place.
 
 ## Census of all 218 disagreements (amendment 4, AICR job 1933880, 2026-11-27)
 
-Plan: `prereg_hand_labels_2024_amendment4_census.md`. The 188 new chips (118 disagreements, 50 new decoys, 20 repeats)
+Plan: [`prereg_hand_labels_2024_amendment4_census.md`](../protocols/hand_labels/prereg_hand_labels_2024_amendment4_census.md). The 188 new chips (118 disagreements, 50 new decoys, 20 repeats)
 were labeled blind by the same labeler in one pass on 2026-11-27 (41 minutes); the labels are
 `hand_labels/census/labels_94231a9bf0fdcbbb.csv`, committed before the run (commit 01533c3). Every hash check
 passed. The log and `results.json` are in `aicr_results/2026-11-27_census_estimate/`.
@@ -144,7 +144,7 @@ snapshot (2024), and one OlmoEarth map (kelp where at least 3 of the 5 base runs
 
 ## Exploratory: does a run's confidence find its NAIP errors? (README item 7, AICR job 1734047, 2026-11-09)
 
-The details were fixed in `exploratory_naip_confidence_2024.md` (SHA-256 `05abb403…5994`) after the key was read; no
+The details were fixed in [`exploratory_naip_confidence_2024.md`](../protocols/exploratory/exploratory_naip_confidence_2024.md) (SHA-256 `05abb403…5994`) after the key was read; no
 number here carries a decision. The log and outputs are in `aicr_results/2026-11-09_naip_confidence/`. Every hash check
 passed, with oe-inferencex 1.20.1.
 
@@ -176,7 +176,7 @@ item 5).
 
 ## NAIP 2022 (prereg_hand_labels_2022.md; AICR jobs 1942403 and 1947297, 2026-11-28)
 
-The plan is `prereg_hand_labels_2022.md`, frozen by the commit that adds it (a5a6e76), with its code in c06e560, all
+The plan is [`prereg_hand_labels_2022.md`](../protocols/hand_labels/prereg_hand_labels_2022.md), frozen by the commit that adds it (a5a6e76), with its code in c06e560, all
 before any 2022 chip was made. The imagery is NAIP 2022 from Microsoft Planetary Computer (collection `naip`), flown
 13 to 21 May 2022 on these coasts (29 quarter-quads), so every scored cell passed the NAIP rule and no chip has grey
 pixels. The logs, `results.json` and the chip summary are in `aicr_results/2026-11-28_naip2022_estimate/`.

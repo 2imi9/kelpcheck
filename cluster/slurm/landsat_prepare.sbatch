@@ -10,7 +10,7 @@
 # without download access) for its 15 window groups, then what prepare picked. No scene is downloaded and no pixel is
 # read. Prepare writes each window's scene picks into the dataset (items.json); landsat_materialize reuses them, since
 # rslearn skips windows already prepared. Prints per group the windows by number of Landsat periods prepared, the
-# label_q2 windows by split with the share under 3 periods (prereg_landsat.md's 5% trigger; landsat_check counts it
+# label_q2 windows by split with the share under 3 periods (protocols/landsat/prereg_landsat.md's 5% trigger; landsat_check counts it
 # again on the finished periods), the windows with none, and the distinct scenes the download will fetch. Writes
 # $PROJ/results/landsat_prepare/summary.json. Needs ~/.usgs_m2m (mode 600).
 set -euo pipefail
@@ -79,7 +79,7 @@ for g in groups:
 for s in sorted(by_split):
     print(f"label_q2 split {s or '(none)'}: windows by Landsat periods prepared:", dict(sorted(by_split[s].items())))
 print(f"train, val and test windows with fewer than 3 periods prepared: {few} of {n} "
-      f"({100 * few / max(n, 1):.1f}%; prereg_landsat.md: over 5% needs an amendment before training)")
+      f"({100 * few / max(n, 1):.1f}%; protocols/landsat/prereg_landsat.md: over 5% needs an amendment before training)")
 print(f"windows with no Landsat period: {len(none)}", none[:20])
 print(f"distinct scenes picked: {len(scenes)}; by acquisition year: {dict(sorted(per_year.items()))}")
 print(f"picked scenes that are not daytime LC08/LC09: {sorted(wrong)}")

@@ -50,7 +50,7 @@ index's own errors nearly as well; the runs' AUC is higher in every comparison, 
 
 ## Preregistered Q2b test, 2025 and 2026 (AICR job 1678245)
 
-The preregistration is `prereg_Q2b_2025_2026.md`; it is frozen, and its SHA-256 is in README.md ("Still to do"). The code is
+The preregistration is [`prereg_Q2b_2025_2026.md`](../protocols/q2b/prereg_Q2b_2025_2026.md); it is frozen, and its SHA-256 is in README.md ("Still to do"). The code is
 `scripts/20_index_baseline.py --year` and `scripts/21_index_confidence.py --year`, then `scripts/22_prereg_pool.py` for
 the pooled main measure. All three run through `cluster/slurm/24_prereg_q2b.sbatch` (CPU, 3 min 47 s).
 
@@ -107,7 +107,7 @@ BCa intervals there; the main measure's percentile interval is not affected.
 
 ## Exploratory: SKeMa, a kelp model trained in British Columbia (README item 5, AICR job 1743757, 2026-11-10)
 
-The plan is `exploratory_skema_2024.md` (SHA-256 `ab53e3dd…0496`), frozen before the job ran; no number here carries a
+The plan is [`exploratory_skema_2024.md`](../protocols/exploratory/exploratory_skema_2024.md) (SHA-256 `ab53e3dd…0496`), frozen before the job ran; no number here carries a
 decision. Code: `cluster/skema_inputs.py`, `cluster/skema_predict.py` and `scripts/26_skema_compare.py`, via
 `cluster/slurm/28_skema.sbatch` (CPU, 16 min 30 s). The log and outputs are in `aicr_results/2026-11-10_skema/`; the
 band files stayed on scratch. SKeMa v0.4.0 (Sentinel-2-only model; Ghanbari et al. 2026, doi:10.3390/rs18203604;

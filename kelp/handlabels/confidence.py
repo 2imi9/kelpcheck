@@ -1,4 +1,4 @@
-"""README "Still to do" item 7 (exploratory_naip_confidence_2024.md): on the 100 labeled disagreements of the
+"""README "Still to do" item 7 (protocols/exploratory/exploratory_naip_confidence_2024.md): on the 100 labeled disagreements of the
 hand-label check, does each base local run's confidence point at the cells NAIP says it got wrong? Exploratory: no
 number carries a decision.
 
@@ -42,7 +42,7 @@ from kelp.handlabels import estimate as s24
 
 from oe_inferencex import weighted_auroc
 
-NOTE = ROOT / "exploratory_naip_confidence_2024.md"
+NOTE = ROOT / "protocols/exploratory/exploratory_naip_confidence_2024.md"
 NAIP = {"kelp": 1.0, "none": 0.0}  # Little kelp and Can't tell are left out (NaN)
 FLOOR = 10  # an AUC needs at least this many errors and right calls in the set
 OK_DIR, KW_DIR = "OlmoEarth kelp, Kelpwatch none", "Kelpwatch kelp, OlmoEarth none"

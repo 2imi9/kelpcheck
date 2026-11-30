@@ -6,7 +6,7 @@
 #SBATCH --mem=16G
 #SBATCH -t 01:00:00
 #SBATCH -o /home/qi_zim_neu/kelp_thesis/slurm/%x-%j.out
-# The Landsat dataset (prereg_landsat.md): a copy of rsl_dataset (every window, label, Sentinel-2 period and output
+# The Landsat dataset (protocols/landsat/prereg_landsat.md): a copy of rsl_dataset (every window, label, Sentinel-2 period and output
 # layer), with the landsat layer (cluster/landsat_layer.json) added to its config and prediction windows for 2013 to
 # 2015. No network; rsl_dataset is not changed. cp without -p gives the copies new dates, so the scratch purge (files
 # over 30 days old) does not reach them for a month.

@@ -1,4 +1,4 @@
-"""Hand-label census (prereg_hand_labels_2024_amendment4_census.md), step 1: chips for the 118 disagreements the first
+"""Hand-label census (protocols/hand_labels/prereg_hand_labels_2024_amendment4_census.md), step 1: chips for the 118 disagreements the first
 sample left out, 50 new decoys and 20 repeats, and a new key.
 
 Input:  <first>/key/key.csv, pairs.csv, olmoearth_2024Q2.tif, kelpwatch_2024Q2.tif, raw/H001.npy ...   job 1682812

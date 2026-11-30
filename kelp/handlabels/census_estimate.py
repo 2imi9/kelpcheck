@@ -1,4 +1,4 @@
-"""Hand-label census (prereg_hand_labels_2024_amendment4_census.md), step 3: join both label files to both keys and
+"""Hand-label census (protocols/hand_labels/prereg_hand_labels_2024_amendment4_census.md), step 3: join both label files to both keys and
 compute the census answer.
 
 Input:  <first>/key/key.csv, <first>/blind/          job 1682812: the first 100 disagreements and 50 decoys, as labeled
@@ -235,9 +235,10 @@ def main(argv=None):
     marks = marking(k2)
 
     out.mkdir()  # only after every check
-    summary = {"protocol_sha256": sha256(ROOT / "prereg_hand_labels_2024.md"),
-               **{f"amendment{i}_sha256": sha256(ROOT / f"prereg_hand_labels_2024_amendment{i}.md") for i in (1, 2, 3)},
-               "amendment4_sha256": sha256(ROOT / "prereg_hand_labels_2024_amendment4_census.md"),
+    summary = {"protocol_sha256": sha256(ROOT / "protocols/hand_labels/prereg_hand_labels_2024.md"),
+               **{f"amendment{i}_sha256": sha256(ROOT / f"protocols/hand_labels/prereg_hand_labels_2024_amendment{i}.md")
+                  for i in (1, 2, 3)},
+               "amendment4_sha256": sha256(ROOT / "protocols/hand_labels/prereg_hand_labels_2024_amendment4_census.md"),
                "first_labels": Path(args.first_labels).name, "first_labels_sha256": sha256(args.first_labels),
                "labels": Path(args.labels).name, "labels_sha256": sha256(args.labels),
                "first_key_sha256": sha256(first / "key" / "key.csv"), "key_sha256": sha256(census / "key" / "key.csv"),

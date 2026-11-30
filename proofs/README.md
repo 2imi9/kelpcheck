@@ -33,7 +33,7 @@ p = (1 + shifts at least as strong) / 83.
 - `full_shift_never_below`: comparing with all 97 alignments is valid but then p is never below 5/97 (about 0.052).
 
 These use an idealized statistic: in the code each lag drops its first quarters and the two missing SST quarters, so
-the five values only nearly tie. `exploratory_q3_calibration.md` measures what the real code does.
+the five values only nearly tie. [`exploratory_q3_calibration.md`](../protocols/exploratory/exploratory_q3_calibration.md) measures what the real code does.
 
 ## Not covered
 

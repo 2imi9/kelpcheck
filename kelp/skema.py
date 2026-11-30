@@ -1,4 +1,4 @@
-"""README "Still to do" item 5 (exploratory_skema_2024.md), step 6: SKeMa against Kelpwatch beside the base local
+"""README "Still to do" item 5 (protocols/exploratory/exploratory_skema_2024.md), step 6: SKeMa against Kelpwatch beside the base local
 runs, and SKeMa's calls on the hand-labeled NAIP cells. Exploratory: no number carries a decision.
 
 Input:  data/processed/predictions/skema_s2only_2024Q2_cells.csv         script 08 on the plain-mean map
@@ -48,7 +48,7 @@ from kelp.metrics import ABSENT, PRESENT, f1_scores
 from kelp.baseline import index as s20
 from kelp.handlabels import estimate as s24
 
-NOTE = ROOT / "exploratory_skema_2024.md"
+NOTE = ROOT / "protocols/exploratory/exploratory_skema_2024.md"
 MAPS = {"plain mean": "skema_s2only", "cloud-skipping": "skema_s2only_clear"}
 MAIN = "plain mean"
 CUTOFF, RELEASED, FOOTPRINT, BEST = ("training-coast cutoff", "as released (kelp_frac >= 0.5)",

@@ -55,7 +55,7 @@ The 2.45 GB raw Kelpwatch file was deleted after the Channel was cut out (the di
 `scripts/20_index_baseline.py`; `kelp/indices.py` is an older NDVI-only helper (its KD is unimplemented) that script 20
 does not use.
 
-## Changes from HANDOFF.md
+## Changes from docs/handoff.md
 
 1. **Kelpwatch is newer than we thought.** Revision 35 (published 2026-10-25) runs to 2026 Q3, not 2024.
    New DOI: 10.6073/pasta/199e039caf48cfd56b4504a67de83b86. EDI now requires a login even for public data,

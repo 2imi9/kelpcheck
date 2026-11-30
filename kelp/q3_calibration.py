@@ -1,4 +1,4 @@
-"""Q3 calibration check (exploratory_q3_calibration.md). The Q3 plan's shift test leaves out the shifts near 0, so
+"""Q3 calibration check (protocols/exploratory/exploratory_q3_calibration.md). The Q3 plan's shift test leaves out the shifts near 0, so
 its smallest p-value (1/83) can go to several neighbouring alignments at once (proofs/KelpProofs/ShiftTest.lean).
 This step measures how often the real code gives that value when SST and canopy are unrelated, and runs a surrogate
 test that is not limited to 82 shifts.
@@ -173,8 +173,8 @@ def main(argv=None):
 
     out = C.OUTPUTS / "q3_calibration"
     out.mkdir(parents=True, exist_ok=True)
-    meta = {"plan": "exploratory_q3_calibration.md", "q3_plan": "prereg_Q3_sst.md", "kinds": KINDS, "n_null": N_NULL,
-            "n_surr": N_SURR, "n_size": N_SIZE, "n_size_surr": N_SIZE_SURR, "checks": CHECKS,
+    meta = {"plan": "protocols/exploratory/exploratory_q3_calibration.md", "q3_plan": "protocols/q3/prereg_Q3_sst.md",
+            "kinds": KINDS, "n_null": N_NULL, "n_surr": N_SURR, "n_size": N_SIZE, "n_size_surr": N_SIZE_SURR, "checks": CHECKS,
             "size_limit": SIZE_LIMIT}
     (out / "results.json").write_text(json.dumps({"meta": meta, "stretches": res}, indent=1) + "\n")
     print(f"wrote {out / 'results.json'}")

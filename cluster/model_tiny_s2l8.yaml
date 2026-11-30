@@ -1,4 +1,4 @@
-# Sentinel-2 + Landsat arm of prereg_landsat.md: model_tiny.yaml (OlmoEarth v1.2 Tiny, Studio's recipe) with Landsat
+# Sentinel-2 + Landsat arm of protocols/landsat/prereg_landsat.md: model_tiny.yaml (OlmoEarth v1.2 Tiny, Studio's recipe) with Landsat
 # 8/9 Level-1 (all 11 bands, in OlmoEarth's band order) added as a second input next to Sentinel-2. Nothing else differs.
 seed_everything: 0
 model:

@@ -6,7 +6,7 @@
 #SBATCH --mem=16G
 #SBATCH -t 02:00:00
 #SBATCH -o /home/qi_zim_neu/kelp_thesis/slurm/%x-%j.out
-# Before the full Landsat download (prereg_landsat.md, amendment 1): the USGS M2M login works, the dataset's landsat
+# Before the full Landsat download (protocols/landsat/prereg_landsat.md, amendment 1): the USGS M2M login works, the dataset's landsat
 # layer is cluster/landsat_layer.json (swapped in here if not, the old config kept as config.json.pre-<job>), and the
 # layer prepares, downloads (ingest) and materializes for six windows (training windows in 2016, 2020 and 2024;
 # prediction windows in 2013, 2015 and 2024). Prints each step's time, the bytes this node received while downloading

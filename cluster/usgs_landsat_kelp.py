@@ -1,4 +1,4 @@
-"""rslearn's USGS M2M Landsat source with three changes (prereg_landsat_amendment1_usgs.md). The landsat layer names it
+"""rslearn's USGS M2M Landsat source with three changes (protocols/landsat/prereg_landsat_amendment1_usgs.md). The landsat layer names it
 as usgs_landsat_kelp.LandsatOliTirsDay; env.sh puts cluster/ on PYTHONPATH.
 
 - Only daytime scenes from both sensors are listed: product IDs LC08 or LC09 with a WRS-2 row of 1 to 122 (rows 123

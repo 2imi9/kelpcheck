@@ -6,13 +6,13 @@
 #SBATCH --mem=8G
 #SBATCH -t 00:30:00
 #SBATCH -o /home/qi_zim_neu/kelp_thesis/slurm/%x-%j.out
-# NAIP 2022 hand labels, step 3 (prereg_hand_labels_2022.md). Submit only after the labels are saved in
+# NAIP 2022 hand labels, step 3 (protocols/hand_labels/prereg_hand_labels_2022.md). Submit only after the labels are saved in
 # hand_labels/naip2022/, committed to git and copied here. CPU only, no network.
 set -euo pipefail
 source "$HOME/kelp_thesis/cluster/env.sh"; print_env
 cd "$CODE"
 OUT=$PROJ/results/hand_labels_2022 FIRST=$PROJ/results/hand_labels_2024 CENSUS=$PROJ/results/hand_labels_2024_census
-echo "91de1e291a50ec4493b3dbc90a54150ad95618b90f9c0042b32f719701c71056  prereg_hand_labels_2022.md" | sha256sum -c -
+echo "91de1e291a50ec4493b3dbc90a54150ad95618b90f9c0042b32f719701c71056  protocols/hand_labels/prereg_hand_labels_2022.md" | sha256sum -c -
 SET=$(sed -n 's/^window\.SET = "\([0-9a-f]*\)";$/\1/p' "$OUT/blind/index.js")
 [ -n "$SET" ] || { echo "no chip set in $OUT/blind/index.js"; exit 1; }
 L=hand_labels/naip2022/labels_$SET.csv

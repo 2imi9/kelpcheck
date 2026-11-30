@@ -35,7 +35,7 @@ ngroups, holes, unfinished, unprepared, retagged = defaultdict(Counter), [], [],
 zeros = defaultdict(lambda: np.zeros(len(BANDS), np.int64))
 ones = defaultdict(lambda: np.zeros(len(BANDS), np.int64))
 pixels, empty = defaultdict(int), defaultdict(int)
-by_split = defaultdict(Counter)  # label_q2 windows by split tag and finished groups (prereg_landsat.md's 5% trigger)
+by_split = defaultdict(Counter)  # label_q2 windows by split tag and finished groups (protocols/landsat/prereg_landsat.md's 5% trigger)
 for w in windows:
     ld = w.load_layer_datas().get(LAYER)
     if ld is None:  # prepare never wrote this layer (a failed query, logged and skipped): never retag, always fail
@@ -84,7 +84,7 @@ tvt = [c for s, c in by_split.items() if s in ("train", "val", "test")]
 if tvt:
     few, n = sum(v for c in tvt for k, v in c.items() if k < 3), sum(sum(c.values()) for c in tvt)
     print(f"train, val and test windows with fewer than 3 {LAYER} groups: {few} of {n} ({100 * few / n:.1f}%; "
-          "prereg_landsat.md: over 5% for Landsat needs an amendment before training)")
+          "protocols/landsat/prereg_landsat.md: over 5% for Landsat needs an amendment before training)")
 print("training windows retagged short, per split:", dict(retagged))
 if unprepared:
     print(f"{len(unprepared)} windows were never prepared (a prepare error), rerun 03 for their groups:", unprepared[:20])

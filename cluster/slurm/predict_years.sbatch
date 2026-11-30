@@ -11,7 +11,7 @@
 # Trained runs on more years: for each run in RUNS (already trained, with its config in $PROJ/configs), predict every
 # sea pixel of Q2 in each year of YEARS, make the maps with the gate on COVER_LAYER's periods, and score them on the
 # 30 m cells. All three must be set on the submit line; the dataset is the Landsat dataset (rsl_landsat). Used by
-# prereg_landsat.md (the Landsat-only runs, COVER_LAYER=landsat) and prereg_independent_refs.md (the base runs,
+# protocols/landsat/prereg_landsat.md (the Landsat-only runs, COVER_LAYER=landsat) and protocols/independent_refs/prereg_independent_refs.md (the base runs,
 # COVER_LAYER=sentinel2_l2a). Batch 1 at prediction, as in 06_eval. A year whose map fails the gate (a sea pixel no
 # period saw) is logged and skipped, and the job goes on; it exits 1 at the end if any year failed.
 set -euo pipefail

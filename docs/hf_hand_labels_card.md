@@ -36,9 +36,9 @@ The dataset is private for now. No license has been chosen yet.
 
 | Folder | NAIP year | Chips | What they are | Protocol |
 |---|---|---|---|---|
-| `naip2024_first/` | 2024 | 150 (ids `H001` on) | A sample of 100 of the 218 disagreements of 2024 Q2, with 50 decoys | `prereg_hand_labels_2024.md`, amendments 1 to 3 |
+| `naip2024_first/` | 2024 | 150 (ids `H001` on) | A sample of 100 of the 218 disagreements of 2024 Q2, with 50 decoys | `protocols/hand_labels/prereg_hand_labels_2024.md`, amendments 1 to 3 |
 | `naip2024_census/` | 2024 | 188 (ids `C001` on) | The other 118 disagreements of 2024 Q2 (a census with the first set), 50 new decoys and 20 repeats of first-set chips | amendment 4 |
-| `naip2022/` | 2022 | 216 (ids `Y001` on) | All 166 disagreements of 2022 Q2 (a census) and 50 decoys | `prereg_hand_labels_2022.md` |
+| `naip2022/` | 2022 | 216 (ids `Y001` on) | All 166 disagreements of 2022 Q2 (a census) and 50 decoys | `protocols/hand_labels/prereg_hand_labels_2022.md` |
 
 The protocols are in `protocols/`. Each was frozen before its chips were made.
 

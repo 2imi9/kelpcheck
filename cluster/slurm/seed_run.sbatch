@@ -16,7 +16,7 @@
 # the checkpoint by val kelp F1). Runs are meant to go one after another: each adds its output
 # layer to the dataset config (a backup of the config is kept first) and writes predictions into predict_2024.
 # COVER_LAYER (default sentinel2_l2a) is the imagery layer whose periods the map gate counts and oe-inferencex reads as
-# conditions; the Landsat-only arm of prereg_landsat.md sets it to landsat (and DATASET to the Landsat dataset).
+# conditions; the Landsat-only arm of protocols/landsat/prereg_landsat.md sets it to landsat (and DATASET to the Landsat dataset).
 set -euo pipefail
 source "$HOME/kelp_thesis/cluster/env.sh"
 : "${RUN_NAME:?set RUN_NAME}" "${SEED:?set SEED}"
