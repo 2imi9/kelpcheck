@@ -10,7 +10,7 @@ the glyphs follow the direction of whatever drifts under them, leaning the way t
 across the open water. Every moving term repeats a whole number of times per loop, so the last frame flows back into
 the first. With --title, a word is cut out of the field as in living-ascii's hero (full strength inside the letters,
 dimmed outside on the left); with --white it is set in white over the full-strength field instead (the README
-hero: KelpCheck on one line, centred, at 75% opacity).
+hero: KelpCheck on one line, centred, in solid white).
 
 Source photo: aerial view of a Macrocystis kelp forest off Monterey, California, (c) Ralph Pace. It is not in git;
 pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one of the fonts named below.
@@ -18,7 +18,7 @@ pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one
 Usage: hero_from_photo.py <photo> <out.webp> [--y0 200] [--still still.png] [--title kelp] [--caption "..."]
 The README hero, from the repository root (about a minute):
     .venv/bin/python docs/figures/readme/source/hero_from_photo.py data/raw/readme/kelp_monterey_ralph_pace.webp \
-        docs/figures/readme/hero.webp --title KelpCheck --white --opacity 0.75
+        docs/figures/readme/hero.webp --title KelpCheck --white
 """
 import argparse
 import math
@@ -134,7 +134,7 @@ def font(choices, size):
     raise SystemExit(f"none of these fonts found: {choices}")
 
 
-def gain_and_text(title, caption, white=False, opacity=0.75):
+def gain_and_text(title, caption, white=False, opacity=1.0):
     """The gain per pixel and the static text layer. With no title the whole field is at full strength. By default the
     title is cut out of the field as in living-ascii's hero (full strength inside the letters, dimmed outside on the
     left); with white=True it is set in white at the given opacity over the full-strength field, with a soft dark halo
@@ -179,7 +179,7 @@ def main():
                     "splits it into two lines, e.g. Kelp/Check (none by default)")
     ap.add_argument("--caption", default="", help="a line of text under it (none by default)")
     ap.add_argument("--white", action="store_true", help="set the title in white over the field, not cut out")
-    ap.add_argument("--opacity", type=float, default=0.75, help="opacity of the white title")
+    ap.add_argument("--opacity", type=float, default=1.0, help="opacity of the white title (1 = solid)")
     ap.add_argument("--quality", type=int, default=50, help="WebP quality")
     a = ap.parse_args()
     src = Image.open(a.photo).convert("RGB")
