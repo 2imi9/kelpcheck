@@ -11,6 +11,7 @@ Santa_Barbara_Kelp_Q2_Tiny_*
 hand_labels/chips/
 hand_labels/census/chips/
 hand_labels/naip2022/chips/
+hand_labels/naip2020/chips/
 
 # Local drafts, not in git
 private/
