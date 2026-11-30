@@ -1,4 +1,4 @@
-"""Hand labels on NAIP 2020 (prereg_hand_labels_2020.md), step 1: the kept cells, the KD map, the two chip sets and
+"""Hand labels on NAIP 2020 (protocols/hand_labels/prereg_hand_labels_2020.md), step 1: the kept cells, the KD map, the two chip sets and
 the key.
 
 Input:  data/processed/predictions/ts_base_<i>_2020Q2_cells.csv   the five base local runs in 2020 Q2 (cells, labels,
@@ -19,7 +19,7 @@ Output: <out>/blind/X001.png ..., index.js, data/X001.js ...     what the labele
 
     python -m kelp naip2020-sample --out <dir> --dataset <rslearn dataset with the predict_2020 windows>
 
-Kept cells, imagery, chips and drawing as in prereg_hand_labels_2022.md (kelp/handlabels/naip2022_sample.py), with
+Kept cells, imagery, chips and drawing as in protocols/hand_labels/prereg_hand_labels_2022.md (kelp/handlabels/naip2022_sample.py), with
 2020 for 2022. OlmoEarth: kelp where at least 3 of the 5 base runs call kelp. Kelpwatch: the 2020 Q2 label. KD: Q1's
 index (kelp/baseline/index.py) on the backed-up predict_2020 windows, a kept cell being KD kelp if its coverage is at
 least 0.5, it is less than half masked, it has a usable value and that value is at least the 2024 training-coast cutoff

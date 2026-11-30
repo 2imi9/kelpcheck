@@ -33,6 +33,7 @@ COMMANDS = {
     "naip2022-estimate": ("kelp.handlabels.naip2022_estimate", [], "new (prereg_hand_labels_2022.md)"),
     "naip2022-scenes": ("kelp.handlabels.naip2022_scenes", [], "new (exploratory; docs/hand_labels.md)"),
     "naip2020-sample": ("kelp.handlabels.naip2020_sample", [], "new (prereg_hand_labels_2020.md)"),
+    "naip2020-estimate": ("kelp.handlabels.naip2020_estimate", [], "new (prereg_hand_labels_2020.md)"),
     "q3": ("kelp.q3", [], "new (prereg_Q3_sst.md)"),
     "q3-calibration": ("kelp.q3_calibration", [], "new (exploratory_q3_calibration.md)"),
     "seed-summary": ("kelp.seeds", [], "18_seed_summary.py"),

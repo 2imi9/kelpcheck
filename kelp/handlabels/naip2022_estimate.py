@@ -1,4 +1,4 @@
-"""Hand labels on NAIP 2022 (prereg_hand_labels_2022.md), step 3: join the labels to the key and compute the answer.
+"""Hand labels on NAIP 2022 (protocols/hand_labels/prereg_hand_labels_2022.md), step 3: join the labels to the key and compute the answer.
 
 Input:  <chips>/key/key.csv, summary.json, olmoearth_2022Q2.tif, kelpwatch_2022Q2.tif (and pairs.csv if sampled)
         <chips>/blind/                                  the chips as labeled
@@ -289,7 +289,7 @@ def main(argv=None):
                                                           else "below the floor of 10, no AUC"))
 
     work.mkdir(exist_ok=not census)  # the sample branch made it already
-    summary = {"plan_sha256": sha256(ROOT / "prereg_hand_labels_2022.md"),
+    summary = {"plan_sha256": sha256(ROOT / "protocols" / "hand_labels" / "prereg_hand_labels_2022.md"),
                "labels": Path(args.labels).name, "labels_sha256": sha256(args.labels),
                "key_sha256": sha256(chips / "key" / "key.csv"), "chip_set": chip_set, "olmoearth_inferencex": ver,
                "labeled_from": lab.labeled_at.min(), "labeled_to": lab.labeled_at.max(), "chip_job": summ,
