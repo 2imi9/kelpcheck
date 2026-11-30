@@ -75,9 +75,10 @@ Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](
 
 1. Write up the results ([outline](docs/outline.md)).
 2. Landsat 8/9 as a second input, with a two-sensor index as the baseline ([`prereg_landsat.md`](protocols/landsat/prereg_landsat.md), amendments 1 to 3).
-3. Exploratory, noted before the NAIP key was read: compare each hand label with its chip's near-infrared minus red,
-   reported only and never used to change a label; and reuse the hand labels, rotated and mirrored, as training data
-   with a new blind test set.
+3. Exploratory, noted before the NAIP key was read: reuse the hand labels, rotated and mirrored, as training data with a
+   new blind test set. The other idea, comparing each hand label with its chip's near-infrared minus red, is circular:
+   the labels were made by correcting a near-infrared-minus-red marking, which alone gives another class on 2 to 19% of
+   the disagreement chips per set ([hand labels](docs/hand_labels.md)).
 4. Decide whether to extend past 2024.
 
 <details>

@@ -204,7 +204,15 @@ Also reported, with no decision attached:
 - Near a class line: 12 of the 166. With those moved to `?`: OlmoEarth 13, Kelpwatch 126, `?` 27, and -1.43 to -0.88
   points, so borderline marking does not change the answer.
 - Marking: the canopy share of the visible pixels has a median of 60% where only Kelpwatch calls kelp and 22% where
-  only OlmoEarth does.
+  only OlmoEarth does. By stratum, as for 2024 (the last three columns count the chips that are not Can't tell):
+
+| Stratum | Chips | With a picked color | White share, mean | Canopy share of visible, median | Changed by hand, median | Color marking alone gives another class |
+|---|---|---|---|---|---|---|
+| OlmoEarth kelp, Kelpwatch none | 31 | 30 | 0% | 22% | 0 px | 4 of 31 |
+| Kelpwatch kelp, OlmoEarth none | 135 | 133 | 1.3% | 60% | 0 px | 0 of 132 |
+| Decoys, both kelp | 25 | 17 | 0.2% | 90% | 0 px | 8 of 25 |
+| Decoys, both none | 25 | 9 | 5.1% | 1% | 0 px | 3 of 20 |
+
 - Beside 2024. The 2024 census found no clear difference (-0.12 to +1.09 points). 2022 on the 8701 cells also kept in
   2024: OlmoEarth 15, Kelpwatch 113, `?` 17 (-1.32 to -0.93).
 - Pooled over 2022 and 2024 (19,742 cell-quarters): OlmoEarth 120, Kelpwatch 184, `?` 80, and -0.73 to +0.08 points,
@@ -297,7 +305,24 @@ Also reported, with no decision attached:
   answer rests on how these 15 borderline cells were marked.
 - Decoys: a clear label matches the class all three maps give on 42 of 45 (93%; the flag is below 80%).
 - Marking: the canopy share of the visible pixels has a median of 37% where only OlmoEarth calls kelp, 24% where only
-  Kelpwatch does, 28% where only KD does, and 78% on the kelp decoys.
+  Kelpwatch does, 28% where only KD does, and 78% on the kelp decoys. By stratum, as for 2024 (the last three columns
+  count the chips that are not Can't tell):
+
+| Stratum | Chips | With a picked color | White share, mean | Canopy share of visible, median | Changed by hand, median | Color marking alone gives another class |
+|---|---|---|---|---|---|---|
+| OlmoEarth kelp, Kelpwatch none | 122 | 111 | 0.8% | 37% | 0 px | 2 of 120 |
+| Kelpwatch kelp, OlmoEarth none | 68 | 57 | 3.2% | 24% | 0 px | 3 of 64 |
+| KD set only: KD kelp, OlmoEarth none | 163 | 159 | 0.3% | 28% | 0 px | 1 of 163 |
+| KD set only: OlmoEarth kelp, KD none | 8 | 4 | 17.3% | 17% | 0 px | 0 of 4 |
+| Decoys, all three kelp | 25 | 21 | 0.6% | 78% | 0 px | 3 of 25 |
+| Decoys, all three none | 25 | 4 | 6.1% | 0% | 0 px | 2 of 22 |
+
+- The color marking across the four sets (from each estimate job's `results.json`): the marking alone gives another
+  class on 14 of the 100 disagreement chips of the first 2024 set, 21 of 112 in the 2024 census, 4 of 163 in 2022 and
+  5 of 184 in the 2020 Kelpwatch set (1 of 167 in its KD set), with a median of 0 pixels changed by hand in every
+  stratum; on the decoys, 2 to 8 of each 20 to 25. The labels were made by correcting this marking, so these counts
+  show how often the labeler overrode it, not how right the marking is on its own; that would need labels made
+  without it.
 - Question 2 as the earlier looks measured it (all clear cells pooled, cells resampled): AUC 0.44, 0.53, 0.47, 0.50 and
   0.46, mean 0.48. Within direction: only OlmoEarth calls kelp (101 clear cells) mean 0.66 (0.43 to 0.75), only
   Kelpwatch (44) mean 0.51 (0.33 to 0.67). In 2024 the pooled AUCs were 0.50 to 0.62 and in 2022 0.11 to 0.29.
