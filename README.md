@@ -27,7 +27,7 @@ far coasts. Land from Natural Earth.
 | NAIP: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | Depends on the year: OlmoEarth closer in 2020, Kelpwatch closer in 2022, no clear difference in 2024 or over all three (preregistered censuses) |
 | Planet and divers: is OlmoEarth closer than Kelpwatch to references not made from Landsat? | No clear difference (preregistered) |
 | Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; Spearman −0.37 to −0.50) |
-| How should a checker spend 40 labels on the disagreements? | On a random sample: it found 2022's answer 97% of the time and never named a map a census rules out; the 40 least sure cells could not tell (exploratory) |
+| How should a checker spend 40 labels on the disagreements? | On a random sample: it found 2022's answer 97% of the time and never named a map a census rules out; the 40 least sure cells could not tell, and 40 chosen by confidence with weights stayed valid but found it only 61% of the time (exploratory) |
 
 Every "error" in the table is a disagreement with Kelpwatch, which is why the disagreements were labeled blind on
 NAIP. In all three years NAIP shows kelp on most cells where only one map calls kelp, so most disagreements are

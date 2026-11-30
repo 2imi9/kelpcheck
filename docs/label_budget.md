@@ -1,4 +1,4 @@
-# How should a checker spend n labels? (exploratory; AICR job 1974787, 2026-11-30)
+# How should a checker spend n labels? (exploratory; AICR jobs 1974787 and 1980697, 2026-11-30)
 
 Plan: [`exploratory_label_budget.md`](../protocols/exploratory/exploratory_label_budget.md), committed with its code
 (2c020e3) before the run and written after all three NAIP censuses were read, so this is exploratory. Code:
@@ -47,8 +47,79 @@ Reading:
 
 So on these three censuses, where the runs are least sure is not where OlmoEarth's real errors are, and reading the
 least sure cells as a sample can mislead, while a random sample of the disagreements read by oe-inferencex stays
-valid. A design that chooses cells by confidence and weights each label by its chance of being chosen would keep the
-estimate valid too (Zrnic and Candès 2024; Kossen et al. 2021; see `reading_list.md`); it was not replayed here.
+valid. A design that chooses cells by confidence and weights each label by the inverse of its chance of being chosen
+would keep the estimate valid too (Zrnic and Candès 2024; Kossen et al. 2021; see `reading_list.md`); the next section replays one.
 
 Limits: as the plan says. One labeler and one NAIP snapshot per year; the checker is assumed to know where the two maps
 disagree; three years; least sure first uses the mean u of the five runs.
+
+## Choosing by confidence, with weights (exploratory; AICR job 1980697, 2026-11-30)
+
+Plan: [`exploratory_label_budget_weighted.md`](../protocols/exploratory/exploratory_label_budget_weighted.md),
+committed with its code (6ea6f95) before the run and written after the first replay was read, so this is exploratory
+too. Code: `python -m kelp label-budget-weighted` (`kelp/handlabels/label_budget_weighted.py`) via
+`cluster/slurm/label_budget_weighted.sbatch`; CPU, 40 s, oe-inferencex 1.20.1. The log and `results.json` are in
+`aicr_results/2026-11-30_label_budget_weighted/`.
+
+Confidence can choose the cells and the answer can still be valid, if each label is weighted by the inverse of its
+chance of being chosen. oe-inferencex's confidence design (`sample --design confidence`) does this: it cuts the
+disagreements into five strata by the runs' confidence, splits the labels by its Neyman rule so that the less sure
+strata get more, and reads them with weights (each label stands for D_h/n_h cells of its stratum) by its interval valid
+at every sample size (`estimate --valid`). Three ways were replayed at 20, 40 and 80 labels, 1,000 draws each:
+
+- **Random**: the first replay's draws, read by oe-inferencex's exact interval. Read again by the two-map test, they
+  gave the first replay's shares exactly, so the data and the draws are the same.
+- **Weighted**: the confidence design, read with its weights by the valid interval.
+- **Unweighted**: the same draws read as if they were a random sample.
+
+| Year, census answer | n | Labels per stratum, least sure first | Gives the census's answer: random, weighted | Interval holds the census: random, weighted | Mean width in points: random, weighted |
+|---|---|---|---|---|---|
+| 2024, neither (-0.12 to +1.09) | 20 | 5, 4, 4, 3, 4 | 99.0%, 99.9% | 97.9%, 99.9% | 2.77, 3.96 |
+| | 40 | 9, 8, 8, 7, 8 | 99.7%, 100% | 94.6%, 100% | 2.32, 3.47 |
+| | 80 | 17, 17, 17, 15, 14 | 99.5%, 100% | 96.1%, 100% | 1.91, 2.56 |
+| 2022, Kelpwatch (-1.34 to -0.94) | 20 | 4, 4, 4, 4, 4 | 74.0%, 22.5% | 99.4%, 100% | 1.40, 2.02 |
+| | 40 | 8, 8, 8, 8, 8 | 99.0%, 60.9% | 97.5%, 99.9% | 1.08, 1.61 |
+| | 80 | 17, 17, 17, 15, 14 | 100%, 100% | 96.9%, 100% | 0.80, 1.19 |
+| 2020, OlmoEarth (+0.11 to +0.97) | 20 | 4, 4, 4, 4, 4 | 4.5%, 0% | 96.7%, 100% | 2.16, 3.13 |
+| | 40 | 8, 8, 8, 8, 8 | 7.6%, 0.1% | 97.0%, 100% | 1.74, 2.66 |
+| | 80 | 17, 17, 16, 16, 14 | 7.3%, 0% | 96.9%, 100% | 1.41, 1.92 |
+
+The exact interval is narrower than the two-map test's union bound used in the first replay, so here random gives
+2022's answer at 40 labels 99.0% of the time, against 97.0% there. No way named a map the census rules out in 2022 or
+2020.
+
+What the census labels hold in each fifth of the disagreements by confidence (NAIP backs OlmoEarth / backs Kelpwatch /
+`?`):
+
+| Year | Least sure fifth | 2nd | 3rd | 4th | Surest fifth |
+|---|---|---|---|---|---|
+| 2024 | 21 / 8 / 15 | 13 / 12 / 18 | 21 / 11 / 12 | 19 / 14 / 10 | 29 / 10 / 5 |
+| 2022 | 10 / 20 / 3 | 1 / 27 / 5 | 4 / 24 / 5 | 2 / 28 / 3 | 0 / 30 / 4 |
+| 2020 | 21 / 13 / 4 | 25 / 5 / 8 | 20 / 7 / 11 | 16 / 11 / 11 | 19 / 8 / 11 |
+
+Reading:
+- Valid: the weighted reading held the census range in 99.9 to 100% of draws in every year and budget, and its mean
+  estimate matched the census (within 2.3 Monte Carlo standard errors at both ends), as the theory says.
+- No labels saved: its intervals were 1.3 to 1.5 times as wide as the random sample's, so it gave the census's answer
+  less often: in 2022, 61% against 99% at 40 labels and 22.5% against 74% at 20 (both 100% at 80); in 2020, at most
+  0.1% against 4.5 to 7.6%.
+- Why: the split was close to even. Even the surest fifth of the disagreements is not very sure (mean u 0.22 to 0.33),
+  so oe-inferencex's Neyman rule, which reads the expected error from the runs' own probabilities, saw little
+  difference between the fifths, and it gives leftover labels to the strata with the most cells left. Most of the gap
+  is then the interval's. In 2020 at 20 and 40 labels the split was exactly in proportion to the strata, so the
+  weighted and unweighted estimates were the same number, yet the interval valid for a stratified draw was 1.45 to 1.53
+  times as wide as the exact interval on the same labels (3.13 against 2.16 points at 20, 2.66 against 1.74 at 40).
+- Tilting harder toward the unsure cells would not have helped: the runs' confidence does not point at OlmoEarth's
+  errors among the disagreements. In 2022 the surest fifth was wrong in 30 of its 34 cells (NAIP backs Kelpwatch) and
+  the least sure fifth in 20 of 33; in 2024 the least sure fifth held the fewest such cells (8 of 44). Only in 2020 did
+  it hold the most (13 of 38, against 5 to 11).
+- The weights matter, a little here: without them the same labels gave a mean estimate 6.0 to 6.5 standard errors off
+  the census at 80 labels (2024 at the lower end, 2022 at both ends), but only by 0.02 to 0.04 points, since the split
+  was close to even; their intervals still held the census 95.0 to 99.6% of the time.
+
+So on these censuses, choosing cells by confidence with weights stays valid but saves no labels: the confidence does
+not separate OlmoEarth's errors among the disagreements, and the interval valid for a stratified draw costs width. A
+random sample of the disagreements, read by oe-inferencex, stays the cheaper valid check here.
+
+Limits: as the plan says. Only oe-inferencex's confidence design with its five strata was replayed; a chance
+proportional to each cell's u, or a model-assisted estimate, was not. The confidence is the five runs' mean.

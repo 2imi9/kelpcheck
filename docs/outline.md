@@ -53,6 +53,9 @@ and `docs/`.
 - Spending labels (exploratory replay on the three censuses): random samples read by oe-inferencex never named a map
   a census rules out and held the census range 98 to 99% of the time; 40 random labels found 2022's answer 97% of the
   time, while the 40 least sure cells could not tell and held fewer of OlmoEarth's real errors than random cells.
+  Choosing by confidence with weights (oe-inferencex's confidence design) stayed valid, holding the census 99.9 to 100%
+  of the time, but saved no labels: it found 2022's answer at 40 labels 61% of the time against 97 to 99% for random, since
+  the runs' confidence does not separate OlmoEarth's errors among the disagreements.
 
 ## 5. Discussion
 
@@ -65,8 +68,9 @@ and `docs/`.
   compared like with like.
 - What "knows where to check" can and cannot mean: confidence can order checks against the labels it learned from;
   an honest error estimate needs labels from outside, drawn by design (oe-inferencex), not by confidence. The
-  label-budget replay shows this on the census labels; confidence-chosen cells can be used only with weights (Zrnic
-  and Candès 2024; Kossen et al. 2021).
+  label-budget replays show this on the census labels: confidence-chosen cells can be used only with weights (Zrnic
+  and Candès 2024; Kossen et al. 2021), and with weights they stayed valid but saved nothing, since in 2022 the surest
+  fifth of the disagreements was wrong in 30 of 34 cells.
 - Next steps: independent, well-located references (drones, divers, small robots) sampled by design; Landsat as a
   second input.
 - Limits: one labeler; NAIP is one day against a quarterly map; Kelpwatch's 20% canopy line; two test coasts; one
