@@ -340,6 +340,7 @@ or in thin canopy, where a one-day 0.6 m snapshot, a quarterly 30 m map and a sm
 differ; the cells only Kelpwatch calls kelp were denser in 2022 (median 60%) and on the 16 such census chips of 2024
 (90%). This look does not separate those causes.
 
-The three hand-label sets (labels, keys and chips) are also in a private Hugging Face dataset,
-`2imi9/kelpcheck-hand-labels` (574 files, 378 MB, uploaded 2026-11-28 by `cluster/hf_hand_labels_upload.sh`; its card
+The four hand-label sets (labels, keys and chips) are also in a private Hugging Face dataset,
+`2imi9/kelpcheck-hand-labels` (991 files, 674 MB; the first three uploaded on 2026-11-28 by
+`cluster/hf_hand_labels_upload.sh`, the 2020 set added on 2026-11-30 by `cluster/hf_hand_labels_add_2020.sh`; its card
 is `docs/hf_hand_labels_card.md`). No license has been chosen yet.
