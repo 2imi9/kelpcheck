@@ -91,10 +91,11 @@ def token():
     return fetch_json(TOKEN)["token"]
 
 
-def stac_items(bbox):
-    """The 2022 NAIP items over bbox (lon/lat), as [(name, date, href)] sorted by date and then name."""
+def stac_items(bbox, year=YEAR):
+    """The NAIP items of year (2022 by default) over bbox (lon/lat), as [(name, date, href)] sorted by date and then
+    name."""
     out, body, url = [], {"collections": ["naip"], "bbox": list(bbox),
-                          "datetime": f"{YEAR}-01-01T00:00:00Z/{YEAR}-12-31T23:59:59Z", "limit": 500}, STAC
+                          "datetime": f"{year}-01-01T00:00:00Z/{year}-12-31T23:59:59Z", "limit": 500}, STAC
     while True:
         js = fetch_json(url, body)
         out += [(f["id"], f["properties"]["datetime"][:10], f["assets"]["image"]["href"]) for f in js["features"]]
@@ -132,9 +133,9 @@ def footprint(src):
     return epsg, shapely.Polygon(zip(x2, y2))
 
 
-def keep_rule(cx, cy, polys, dates):
+def keep_rule(cx, cy, polys, dates, q2=Q2):
     """For each cell centred at (cx, cy): whether a quad covers its centre and every quad touching its 30 m square
-    is dated in Q2, and the dates of the quads touching it."""
+    is dated in Q2 (q2: first and last day, 2022 by default), and the dates of the quads touching it."""
     tree = shapely.STRtree(polys)
     h = CELL / 2
     keep, when = np.zeros(len(cx), bool), []
@@ -142,7 +143,7 @@ def keep_rule(cx, cy, polys, dates):
         centre = tree.query(shapely.Point(x, y), predicate="covered_by")
         touch = tree.query(shapely.box(x - h, y - h, x + h, y + h), predicate="intersects")
         ds = sorted({dates[j] for j in touch})
-        keep[i] = len(centre) > 0 and all(Q2[0] <= d <= Q2[1] for d in ds)
+        keep[i] = len(centre) > 0 and all(q2[0] <= d <= q2[1] for d in ds)
         when.append(";".join(ds))
     return keep, when
 
@@ -233,10 +234,11 @@ def decoys(agree, kw, seed=SEED):
     return dk, dn
 
 
-def scored():
-    """The 2022 cells of the two test coasts the 2024 rules score: label kelp or no kelp, coverage >= 0.5 in every
-    base run, and a call from every base run. Returns runs, ref, the mask, the calls and each cell's coast."""
-    runs, ref = s20.load_runs(YEAR)
+def scored(year=YEAR):
+    """The cells of year (2022 by default) on the two test coasts the 2024 rules score: label kelp or no kelp,
+    coverage >= 0.5 in every base run, and a call from every base run. Returns runs, ref, the mask, the calls and each
+    cell's coast."""
+    runs, ref = s20.load_runs(year)
     assert ref.index.is_unique, "two cells share a station"
     calls = np.column_stack([runs[n].pred.to_numpy(float) for n in s20.BASE])
     label = ref.label.to_numpy()
@@ -246,8 +248,9 @@ def scored():
     return runs, ref, ok, calls, ref.role.map(s20.COASTS).to_numpy()
 
 
-def write_maps(key, x, y, k, olm, kw):
-    """The two maps on the 30 m grid of the kept cells (255 = not kept); returns each kept cell's (row, col)."""
+def write_maps(key, x, y, k, olm, kw, year=YEAR, extra=None):
+    """The two maps (and any in extra, {name: classes}) on the 30 m grid of the kept cells (255 = not kept), as
+    <name>_<year>Q2.tif; returns each kept cell's (row, col)."""
     col = np.rint((x[k] - x[k].min()) / CELL).astype(int)
     row = np.rint((y[k].max() - y[k]) / CELL).astype(int)
     assert np.allclose(x[k], x[k].min() + col * CELL) and np.allclose(y[k], y[k].max() - row * CELL), \
@@ -256,10 +259,10 @@ def write_maps(key, x, y, k, olm, kw):
     prof = {"driver": "GTiff", "height": int(row.max()) + 1, "width": int(col.max()) + 1, "count": 1,
             "dtype": "uint8", "nodata": 255, "crs": f"EPSG:{EPSG}",
             "transform": from_origin(x[k].min() - CELL / 2, y[k].max() + CELL / 2, CELL, CELL)}
-    for name, v in (("olmoearth", olm), ("kelpwatch", kw)):
+    for name, v in (("olmoearth", olm), ("kelpwatch", kw), *(extra or {}).items()):
         a = np.full((prof["height"], prof["width"]), 255, np.uint8)
         a[row, col] = v[k]
-        with rasterio.open(key / f"{name}_{YEAR}Q2.tif", "w", **prof) as dst:
+        with rasterio.open(key / f"{name}_{year}Q2.tif", "w", **prof) as dst:
             dst.write(a, 1)
     return row, col
 
