@@ -1,7 +1,6 @@
 ---
 pretty_name: KelpCheck hand labels on NAIP
-license: other
-license_name: not-chosen-yet
+license: cc-by-4.0
 size_categories:
 - n<1K
 task_categories:
@@ -33,7 +32,7 @@ cells where the two maps agree. In 2020 the chips also cover cells where OlmoEar
 (KD, band 6 minus band 4) disagree, and the decoys are cells where all three maps agree. One labeler (the author) marked the canopy pixels in each cell without seeing either
 map's call, the chip's stratum, or any other information about the cell.
 
-The dataset is private for now. No license has been chosen yet.
+The labels and keys are released under CC BY 4.0. The chips are NAIP imagery (USDA), which is in the public domain.
 
 ## Example
 

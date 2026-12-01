@@ -10,7 +10,8 @@ it, and the whole frond sways about its anchor (CSS). The word is drawn at full 
 dimmed on the left, behind the title, and comes back to full strength on the right.
 
 Stdlib only and deterministic. Usage: python3 make_readme_figures.py <out dir>
-Writes hero_procedural.svg (an earlier hero, kept; the README now uses hero.webp from hero_from_photo.py) and
+Writes hero_procedural.svg (the README hero again since 2026-12-01: hero.webp from hero_from_photo.py was made from a
+copyrighted photo, so it left the public repository) and
 section-results.svg, section-layout.svg, section-todo.svg.
 """
 import math

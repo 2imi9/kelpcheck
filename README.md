@@ -1,7 +1,5 @@
 <p align="center">
-  <img src="./docs/figures/readme/hero.webp" width="100%" alt="KelpCheck, in white over a giant kelp canopy seen from above, redrawn as ASCII strokes that drift with the swell in a seamless loop">
-  <br>
-  <sub>Animated from an aerial photo of a Macrocystis kelp forest off Monterey, California, &copy; Ralph Pace.</sub>
+  <img src="./docs/figures/readme/hero_procedural.svg" width="100%" alt="The word kelp cut out of a kelp canopy seen from above: lines of ASCII characters drift like golden fronds on turquoise water">
 </p>
 
 A giant kelp map that knows where to check.
@@ -80,6 +78,12 @@ Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](
    the labels were made by correcting a near-infrared-minus-red marking, which alone gives another class on 2 to 19% of
    the disagreement chips per set ([hand labels](docs/hand_labels.md)).
 4. Decide whether to extend past 2024.
+
+## License
+
+The code is under the MIT license ([`LICENSE`](LICENSE)). The hand labels are under CC BY 4.0, in the Hugging Face
+dataset [`2imi9/kelpcheck-hand-labels`](https://huggingface.co/datasets/2imi9/kelpcheck-hand-labels); its NAIP chips
+are USDA imagery in the public domain.
 
 <details>
 <summary>Frozen files and their SHA-256</summary>

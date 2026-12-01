@@ -21,7 +21,7 @@ Plotting only. Every number comes from a file an AICR job wrote, and nothing her
   that job's log, aicr_results/2026-10-31_brainstorm_figures/figures_log_1632585.txt, which also gives the Studio runs'
   precision and recall and the yearly means and ranges.
 
-The old versions are in docs/figures/old_2026-11-06/. Needs the project .venv (matplotlib, numpy, pandas).
+The old versions were moved out of the public repository on 2026-12-01 (kept in the author's private records). Needs the project .venv (matplotlib, numpy, pandas).
 Usage: .venv/bin/python docs/figures/readme/source/make_result_figures.py
 """
 import json
