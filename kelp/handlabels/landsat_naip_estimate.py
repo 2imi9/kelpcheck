@@ -127,9 +127,7 @@ def describe(codes, pooled):
         return "depends on the year"
     if pooled == "a" and "b" not in seen:
         return "the s2l8 map is closer to NAIP than the s2 map"
-    if pooled == "b" and "a" not in seen:
-        return "the s2 map is closer to NAIP than the s2l8 map"
-    return "no clear difference over the three years"
+    return "no clear difference over the three years"  # the plan has no "s2 closer" wording: 2022 rules it out
 
 
 def label_checks(dec_chips, dec_clear, dec_match, rep_chips, rep_same, rep_read):
@@ -242,11 +240,15 @@ def year_lines(year, a, out):
         for c in ("middle", "far"):
             m_ = cs_ == c
             a_, b_, u_, _, split = pair_counts(naip[m_], maps[LANDSAT[0]][m_], maps[LANDSAT[1]][m_])
+            raw[("coast", c)] = ((a_, b_, u_, int((coastk == c).sum())), split)
             by_coast[c] = pair_line(a_, b_, u_, int((coastk == c).sum()), *LANDSAT, split)
+    if year == 2024 and a.landsat_results and "s2l8 against s2" in pairs:  # set beside amendment 3's wording
+        pairs["s2l8 against s2"]["amendment_3_wording_of_question_1"] = \
+            json.loads(Path(a.landsat_results).read_text())["index_amendment3"]["wording"]["question_1"]
 
     runs, per_run = run_lines({m: c.loc[S] for m, c in calls.items()}, {m: v[anyd] for m, v in votes.items()},
                               naip, part)
-    labeled = stations.isin(lab.index)
+    labeled = stations.isin(lab.index) | stations.isin(new.station)  # the new decoys are labeled too
 
     # Checks: the decoys, the repeats, and amendment 2's census lines (2020 alone; 2024 and 2022 against job 1993305).
     dec = new[new.stratum.str.startswith("decoy")]
@@ -314,6 +316,13 @@ def main(argv=None):
             pooled[f"{x} against {z}"] = pair_line(*s, x, z, split)
         else:
             not_pooled.append(f"{x} against {z}")
+    by_coast = {}
+    for c in ("middle", "far"):
+        if all(("coast", c) in raw[y] for y in YEARS):
+            s = np.sum([raw[y][("coast", c)][0] for y in YEARS], axis=0)
+            split = {side: {f: sum(raw[y][("coast", c)][1][side][f] for y in YEARS) for f in SPLIT}
+                     for side in ("first_calls_kelp", "second_calls_kelp")}
+            by_coast[c] = pair_line(*s, *LANDSAT, split)
     runs = {}
     for x, z in ls.PAIRS:
         if all(x in matches[y] and z in matches[y] for y in YEARS):
@@ -325,13 +334,16 @@ def main(argv=None):
     checks = label_checks(*np.sum(tallies, axis=0))
     note = ("the old and new labels may not be comparable (a label check flags over the three sets)"
             if checks["decoys"]["flag"] or checks["repeats"]["flag"] else None)
+    if note:  # the plan: every reading carries the note
+        for v in years.values():
+            v["note"] = note
 
     labels = [a.first_labels, a.labels, a.labels_2022, a.labels_2020, a.new_labels_2024, a.new_labels_2022,
               a.new_labels_2020]
     meta = {"plan": PLAN, "files_sha256": {f: sha256(C.ROOT / f) for f in FILES},
             "labels_sha256": {str(f): sha256(f) for f in labels}}
     res = {"meta": meta, "years": years,
-           "pooled": {"pairs": pooled, "not_pooled": not_pooled,
+           "pooled": {"pairs": pooled, "not_pooled": not_pooled, "by_coast_s2l8_against_s2": by_coast,
                       "runs_matches_summed": {**runs, "p": "descriptive: the added cells depend on the arms' own calls"},
                       "s2l8_map_against_s2_map": words, "label_checks": checks, "note": note}}
     (out / "results.json").write_text(json.dumps(res, indent=1, allow_nan=True) + "\n")

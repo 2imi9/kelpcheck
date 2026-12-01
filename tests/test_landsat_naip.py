@@ -98,7 +98,7 @@ def test_how_the_two_maps_are_described():
     assert ne.describe({"2024": "a", "2022": None, "2020": None}, "a") == \
         "the s2l8 map is closer to NAIP than the s2 map"
     assert ne.describe({"2024": "b", "2022": None, "2020": "b"}, "b") == \
-        "the s2 map is closer to NAIP than the s2l8 map"
+        "no clear difference over the three years"  # the plan has no "s2 closer" wording
     assert ne.describe({"2024": "b", "2022": "a", "2020": None}, "a") == "depends on the year"
     assert ne.describe({"2024": None, "2022": "a", "2020": None}, None) == "no clear difference over the three years"
 
