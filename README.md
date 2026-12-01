@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="./docs/figures/readme/hero_procedural.svg" width="100%" alt="The word kelp cut out of a kelp canopy seen from above: lines of ASCII characters drift like golden fronds on turquoise water">
+  <img src="./docs/figures/readme/hero.webp" width="100%" alt="KelpCheck, in white over a giant kelp canopy seen from above, redrawn as ASCII strokes that drift with the swell in a seamless loop">
+  <br>
+  <sub>Animated from an aerial photo of a Macrocystis kelp forest off Monterey, California, &copy; Ralph Pace.</sub>
 </p>
 
 A giant kelp map that knows where to check.
