@@ -84,7 +84,7 @@ differs from those labels, and only independent references sampled by design can
 ## Appendix
 
 The frozen protocols (`protocols/`), the code and jobs (`kelp/`, `cluster/`), the Lean proofs for the Q3 test
-(`proofs/`), and the hand-label dataset (public on Hugging Face, CC BY 4.0).
+(`proofs/`), and the hand-label dataset (on Hugging Face, labels under CC BY 4.0).
 
 ## Figures
 
