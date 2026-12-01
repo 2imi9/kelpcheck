@@ -1,4 +1,4 @@
-"""Shared paths, region, and label rules for the kelp thesis.
+"""Shared paths, region, and label rules for KelpCheck.
 
 Every script imports from here so the rules in docs/handoff.md section 4 live in one place.
 """

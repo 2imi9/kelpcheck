@@ -6,7 +6,7 @@
 #SBATCH --mem=32G
 #SBATCH -t 01:30:00
 #SBATCH -o /scratch/qi_zim_neu/kelp_thesis/stage/%x-%j.out
-# Unpack the one transfer (scratch stage/), build both environments, fetch the v1.3 weights, run the thesis tests.
+# Unpack the one transfer (scratch stage/), build both environments, fetch the v1.3 weights, run the project tests.
 # Its own log is in stage/ (it starts before ~/kelp_thesis is filled); every later job logs to ~/kelp_thesis/slurm.
 # Copies only; never deletes: a file it replaces in ~/kelp_thesis is kept as <name>.pre-<jobid>.
 set -euo pipefail
@@ -41,7 +41,7 @@ echo "== rslearn environment"
 uv venv --python 3.12 --allow-existing "$VENV"
 uv pip install --python "$VENV/bin/python" "torch==2.8.0" "torchvision==0.23.0" "rslearn[extra]==0.1.19" \
   "olmoearth-pretrain-minimal==0.1.5"
-echo "== thesis environment (scoring, olmoearth-inferencex)"
+echo "== project environment (scoring, olmoearth-inferencex)"
 cd "$CODE" && uv sync --extra raster --extra ml --python 3.12   # ml: scikit-learn, which the package and its tests import
 
 echo "== weights"

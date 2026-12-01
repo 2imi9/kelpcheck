@@ -1,4 +1,4 @@
-"""One entry point for the thesis steps that are still in use: python -m kelp <command> [arguments].
+"""One entry point for the project's steps that are still in use: python -m kelp <command> [arguments].
 
 Each command runs one module's main() with the arguments that follow it, exactly as the numbered script it came from
 ran (the scripts are kept, unchanged, in legacy/2026-11/scripts/, and at git tag ran-2026-11). Run a command with

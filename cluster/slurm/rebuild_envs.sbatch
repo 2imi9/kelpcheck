@@ -8,7 +8,7 @@
 #SBATCH -o /home/qi_zim_neu/kelp_thesis/slurm/%x-%j.out
 # Rebuild the two Python environments after the scratch purge removed their files (found on 2026-11-28). Only the
 # environment steps of 00_setup.sbatch: no transfer, no copies into ~/kelp_thesis, no weights. A broken environment
-# folder is moved aside, never deleted. The thesis environment comes from uv.lock (--frozen), so it matches the old one;
+# folder is moved aside, never deleted. The project environment comes from uv.lock (--frozen), so it matches the old one;
 # the rslearn one pins what the earlier jobs printed (torch 2.8.0, rslearn 0.1.19, minimal 0.1.5, lightning 2.6.6,
 # jsonargparse 4.53.0) and writes the full list of what it installed to the slurm folder.
 set -euo pipefail
@@ -24,7 +24,7 @@ uv venv --python 3.12 --allow-existing "$VENV"
 uv pip install --python "$VENV/bin/python" "torch==2.8.0" "torchvision==0.23.0" "rslearn[extra]==0.1.19" \
   "olmoearth-pretrain-minimal==0.1.5" "lightning==2.6.6" "jsonargparse==4.53.0"
 
-echo "== $(date -Is) thesis environment (scoring, olmoearth-inferencex), from uv.lock"
+echo "== $(date -Is) project environment (scoring, olmoearth-inferencex), from uv.lock"
 cd "$CODE" && uv sync --frozen --extra raster --extra ml --python 3.12
 [ "$(readlink "$CODE/.venv")" = "$THESIS_VENV" ] || { echo "$CODE/.venv is not a link to $THESIS_VENV"; exit 1; }
 
