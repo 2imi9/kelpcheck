@@ -12,6 +12,9 @@ hand_labels/chips/
 hand_labels/census/chips/
 hand_labels/naip2022/chips/
 hand_labels/naip2020/chips/
+hand_labels/naip2024_landsat/chips/
+hand_labels/naip2022_landsat/chips/
+hand_labels/naip2020_landsat/chips/
 
 # Local drafts, not in git
 private/
