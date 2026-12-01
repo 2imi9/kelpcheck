@@ -153,3 +153,74 @@ for Angelopoulos et al. only the arXiv page was seen (the Science page did not l
 - Brzezinski et al. 2013, nitrate on Santa Barbara Channel reefs (Oceanography).
 - SBC LTER papers by Rassweiler and by Miller on kelp dynamics, and work by Xiao Xiang Zhu and Marc Russwurm: not found
   in this round.
+
+## Prior work for the novelty claims
+
+Searched on 2026-11-30: about twenty web searches, the arXiv listing of every paper that mentions kelp (30 papers,
+http://export.arxiv.org/api/query?search_query=all:kelp), and a reading pass on the closest pages. Semantic Scholar's
+API refused the requests (rate limit) and Google Scholar was not searched, so "none found" means none in these searches,
+not proof that none exists. Before the write-up says "none", search Google Scholar and the papers citing Kelpwatch (Bell et
+al. 2023) and SKeMa.
+
+**(a) An Earth foundation model fine-tuned to map kelp: none found.**
+- OlmoEarth's announced tasks (crop mapping, mangrove extent, live fuel moisture) include no kelp (from a summary;
+  https://allenai.org/olmoearth). Prithvi has coastal work on mangroves and ponds, not kelp (from a summary;
+  https://science.data.nasa.gov/blog/prithvi-foundation-model-coastal-mapping). No kelp use was found for AlphaEarth
+  Foundations (https://arxiv.org/abs/2507.22291), Clay (https://clay-foundation.github.io/model) or TESSERA
+  (https://dx.doi.org/10.2139/ssrn.6142416).
+- Closest: **Stamer et al. 2026**, OceanMAE (https://arxiv.org/abs/2604.08171), an ocean masked autoencoder evaluated on
+  marine debris (MADOS, MARIDA) and bathymetry; MARIDA's classes include Sargassum (**Kikaki et al. 2022**, PLOS ONE 17,
+  e0262247, https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0262247). No kelp in its abstract.
+- Kelp near misses, none a geospatial foundation model: SKeMa (Ghanbari et al. 2026, Sentinel-2, British Columbia;
+  compared in `docs/q1_q2b.md`); **Nasios 2025** (https://arxiv.org/abs/2501.14001), Mixed Vision Transformer and
+  ConvNeXt on Landsat with crowd labels; arXiv 2211.03937 (https://arxiv.org/abs/2211.03937), transfer from cell and
+  everyday-photo pretraining to satellite kelp beds; Segment Anything on drone and underwater kelp images (MBARI student
+  report, https://www.mbari.org/wp-content/uploads/Tim_Sananikone.pdf; https://arxiv.org/abs/2608.24594; from summaries).
+- Wording: "We found no published study that fine-tunes an Earth observation foundation model to map kelp canopy."
+
+**(b) Kelpwatch as training labels, tested on coasts the model never saw: none found.** Deep-learning kelp maps train on
+expert annotations (Marquez et al. 2022, https://www.nature.com/articles/s41598-022-26439-w), crowd labels (Kelp Wanted
+2024, https://xultaeculcis.github.io/kelp-wanted-competition/technical-report; Nasios 2025) or their own annotations
+(Cavanaugh et al. 2026, Planet). In what was read, Kelpwatch is a data source and a comparison, never the training target.
+- Wording: "We found no study that trains a kelp model on Kelpwatch's Landsat canopy data and tests it on unseen coasts."
+
+**(c) Judging a kelp map only where it disagrees with another, by blind labels on aerial images: none found for kelp.**
+The general method has a land-cover precedent: Geo-Wiki campaigns collected crowd reference data where global land
+cover maps disagree (**Fritz et al. 2017**, Scientific Data, https://pmc.ncbi.nlm.nih.gov/articles/PMC5469313; IIASA's
+Geo-Wiki pages; from a summary, the article page blocked automated reading). Kelp maps have been checked against drones
+and aerial surveys over whole areas (Cavanaugh et al. 2021 and 2026, in the annotated bibliography), not as a census of
+the disagreements, and no kelp study used NAIP.
+- Wording: "Checking maps where they disagree is established for land cover (Geo-Wiki); we found no kelp study that does
+  it, and none with blind labels on NAIP."
+
+**(d) Does confidence find errors against an independent reference, not just against the training product? The
+inheritance is known; this test was not found.** That models pass on the errors of map labels is established (Foody et
+al. 2016 and Burgert et al. 2022, above; **Elmes et al. 2020**, Remote Sensing 12, 1034,
+https://doi.org/10.3390/rs12061034, a review: training data almost always hold errors, rarely reported). Confident
+learning, which flags labels a model confidently contradicts, could not fully find human label noise in remote sensing
+scenes (**Peng et al. 2025**, IEEE JSTARS 18, 1500-1514, https://doi.org/10.1109/JSTARS.2024.3502461; from a summary),
+and **Kröber, Hoxha and Roscher 2026** (ISPRS Annals, https://arxiv.org/abs/2603.16835) benchmark such methods on
+injected noise only. Rey et al. 2025 and SHRUG-FM 2025 (above) study Earth-observation uncertainty; from what was read,
+neither compares it with a reference made apart from the training labels.
+- Wording: "That models inherit label errors is known; we found no study showing a model's confidence finding its
+  disagreements with the training product but not its errors against an independent reference."
+
+**(e) Sentinel-2 and Landsat together in one kelp model: partly done.** **Gendall et al. 2023** (Remote Sensing 15,
+1276, https://www.mdpi.com/2072-4292/15/5/1276) combine imagery from 20 sensors, 1973 to 2021, Landsat and Sentinel-2
+among them, but classify each image on its own and compare the maps over time (read on the page). Kelpwatch merges
+Landsat 5, 7, 8 and 9 by cross-calibration (Bell et al. 2020). A NASA DEVELOP study found NDVI from either sensor could
+not separate bull kelp in Puget Sound (from a summary,
+https://ntrs.nasa.gov/api/citations/20230005161/downloads/20230005161.pdf). No kelp use of Harmonized Landsat
+Sentinel-2 (https://hls.gsfc.nasa.gov) was found.
+- Wording: "Kelp has been mapped from many sensors one image at a time (Gendall et al. 2023); we found no model that
+  takes Sentinel-2 and Landsat together, and no test of a Landsat gain when the labels are made from Landsat."
+
+Search strings: geospatial foundation model kelp canopy mapping fine-tuned Sentinel-2; OlmoEarth kelp; Prithvi
+foundation model kelp; AlphaEarth satellite embeddings kelp forest mapping; Clay foundation model kelp seaweed;
+self-supervised pretrained remote sensing model kelp canopy segmentation; Segment Anything Model kelp segmentation; kelp
+forest Sentinel-2 vision transformer segmentation 2026; Kelpwatch data used as training labels machine learning; Sentinel-2
+Landsat combined kelp canopy detection deep learning Kelpwatch labels; Sentinel-2 giant kelp canopy California deep
+learning compared with Landsat Kelpwatch; NAIP aerial imagery kelp canopy validation satellite map disagreement; Geo-Wiki
+crowdsourced validation where global land cover maps disagree; deep learning trained on existing land cover map product
+inherits label errors; systematic label noise confident learning remote sensing; kelp satellite map uncertainty
+validation; multi-satellite kelp canopy mapping Sentinel-2 Landsat 8; Harmonized Landsat Sentinel-2 HLS kelp.
