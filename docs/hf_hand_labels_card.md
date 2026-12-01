@@ -35,6 +35,23 @@ map's call, the chip's stratum, or any other information about the cell.
 
 The dataset is private for now. No license has been chosen yet.
 
+## Example
+
+![Four chips, one per class, each shown in true color and color infrared, with the labeling view of its 30 m cell](figures/hand_label_examples.png)
+
+One chip per class, chosen from the label files alone by fixed rules over all four sets, not by eye. Kelp: no white
+pixels, the canopy in one piece, its share of the cell closest to half (H024, 2024). Little kelp: no white pixels, the
+canopy in one patch, its share closest to 10% (Y107, 2022). No kelp: no canopy or white pixels, the first in id order
+in the 2024 first set (H028). Can't tell: the most white pixels (Y066, 2022), which cover 67% of the cell, so less than
+half of it can be read. (a) True color, 300 m across, with the labeled 30 m cell outlined in yellow. (b) Color
+infrared (near-infrared, red, green), where canopy shows red. (c) The view the labeling page showed: the cell (50 x 50
+pixels at 0.6 m) and 9 m around it, in color infrared, each pixel drawn as a block as on the page. Pixels marked as
+canopy are filled light green with a green outline, white pixels (glare or foam, counted as neither) are light blue,
+and the dashed lines are the Sentinel-2 10 m pixel edges. Cell centres sit on multiples of 30 m in UTM zone 11N and
+those edges on multiples of 10 m, so the edges fall 5 m inside each cell edge: a cell holds two whole Sentinel-2
+pixels and two halves each way. Only the cell in the middle of each chip is labeled.
+The figure is made by `docs/figures/readme/source/make_hand_label_examples.py` in the KelpCheck code.
+
 ## The four sets
 
 | Folder | NAIP year | Chips | What they are | Protocol |
