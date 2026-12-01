@@ -36,6 +36,8 @@ COMMANDS = {
     "naip2020-estimate": ("kelp.handlabels.naip2020_estimate", [], "new (prereg_hand_labels_2020.md)"),
     "landsat-naip-sample": ("kelp.handlabels.landsat_naip_sample", [], "exploratory (exploratory_landsat_naip.md)"),
     "landsat-naip-estimate": ("kelp.handlabels.landsat_naip_estimate", [], "exploratory (exploratory_landsat_naip.md)"),
+    "naip-random-sample": ("kelp.handlabels.naip_random_sample", [], "exploratory (exploratory_random_sample.md)"),
+    "naip-random-estimate": ("kelp.handlabels.naip_random_estimate", [], "exploratory (exploratory_random_sample.md)"),
     "label-budget": ("kelp.handlabels.label_budget", [], "exploratory (exploratory_label_budget.md)"),
     "label-budget-weighted": ("kelp.handlabels.label_budget_weighted", [],
                               "exploratory (exploratory_label_budget_weighted.md)"),
