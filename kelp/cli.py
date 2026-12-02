@@ -46,6 +46,7 @@ COMMANDS = {
     "seed-summary": ("kelp.seeds", [], "18_seed_summary.py"),
     "landsat": ("kelp.landsat", [], "new (prereg_landsat.md)"),
     "independent": ("kelp.independent", [], "new (prereg_independent_refs.md)"),
+    "aviris-download": ("kelp.aviris.download", [], "new (prereg_aviris_2022.md)"),
 }
 
 
