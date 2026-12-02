@@ -47,6 +47,8 @@ COMMANDS = {
     "landsat": ("kelp.landsat", [], "new (prereg_landsat.md)"),
     "independent": ("kelp.independent", [], "new (prereg_independent_refs.md)"),
     "aviris-download": ("kelp.aviris.download", [], "new (prereg_aviris_2022.md)"),
+    "aviris-reference": ("kelp.aviris.reference", [], "new (prereg_aviris_2022.md)"),
+    "aviris-estimate": ("kelp.aviris.estimate", [], "new (prereg_aviris_2022.md)"),
 }
 
 
