@@ -26,6 +26,7 @@ far coasts. Land from Natural Earth.
 | Q2c: do labels from a new coast help more? | No detectable effect |
 | NAIP: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | Depends on the year: OlmoEarth closer in 2020, Kelpwatch closer in 2022, no clear difference in 2024 or over all three (preregistered censuses) |
 | Planet and divers: is OlmoEarth closer than Kelpwatch to references not made from Landsat? | No clear difference (preregistered) |
+| Landsat: does adding Landsat 8/9 to Sentinel-2 help? | Agrees with Kelpwatch more (far-coast AP +0.047, p 0.008), but not clearly closer to NAIP over 2020 to 2024; a two-sensor index ranks more like Kelpwatch still (preregistered; NAIP check exploratory) |
 | Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; Spearman −0.37 to −0.50) |
 | How should a checker spend 40 labels on the disagreements? | On a random sample: it found 2022's answer 97% of the time and never named a map a census rules out; the 40 least sure cells could not tell, and 40 chosen by confidence with weights stayed valid but found it only 61% of the time (exploratory) |
 
@@ -58,7 +59,7 @@ Kelpwatch's: about 1.5 times in 2026, a low-kelp year.
 
 Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](docs/q2c.md) ·
 [Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) ·
-[independent references](docs/independent_refs.md) · [spending labels](docs/label_budget.md) · [other checks](docs/notes.md)
+[independent references](docs/independent_refs.md) · [Landsat](docs/landsat.md) · [spending labels](docs/label_budget.md) · [other checks](docs/notes.md)
 
 ## Layout
 
@@ -74,12 +75,11 @@ Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](
 ## Next
 
 1. Write up the results ([outline](docs/outline.md)).
-2. Landsat 8/9 as a second input, with a two-sensor index as the baseline ([`prereg_landsat.md`](protocols/landsat/prereg_landsat.md), amendments 1 to 3).
-3. Exploratory, noted before the NAIP key was read: reuse the hand labels, rotated and mirrored, as training data with a
+2. Exploratory, noted before the NAIP key was read: reuse the hand labels, rotated and mirrored, as training data with a
    new blind test set. The other idea, comparing each hand label with its chip's near-infrared minus red, is circular:
    the labels were made by correcting a near-infrared-minus-red marking, which alone gives another class on 2 to 19% of
    the disagreement chips per set ([hand labels](docs/hand_labels.md)).
-4. Decide whether to extend past 2024.
+3. Decide whether to extend past 2024.
 
 ## License
 

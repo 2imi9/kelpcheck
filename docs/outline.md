@@ -48,6 +48,10 @@ and `docs/`.
 - Confidence against NAIP: no relation in 2024 (pooled AUC 0.50 to 0.62), reversed in 2022 (0.11 to 0.29), and in 2020
   the preregistered like-with-like test could not run (too few errors per group; pooled 0.44 to 0.53).
 - Planet and divers: no clear difference between OlmoEarth and Kelpwatch (preregistered).
+- Landsat 8/9 as a second input (preregistered): the far-coast map agrees more with Kelpwatch (AP +0.047, p 0.008),
+  and a simple index with both sensors ranks more like Kelpwatch still. On NAIP, with every disagreement labeled
+  (exploratory), it is not clearly closer than Sentinel-2 alone over 2020 to 2024 (-0.30 to +0.40 points), and Landsat
+  alone is further from NAIP.
 - Q3: canopy is lower when the water is warm on all three stretches (Spearman -0.37 to -0.50, preregistered).
 - By year: in 2026, a low-kelp year, the runs call about 1.5 times Kelpwatch's area (Figure 5).
 - Spending labels (exploratory replay on the three censuses): random samples read by oe-inferencex never named a map
@@ -71,8 +75,7 @@ and `docs/`.
   label-budget replays show this on the census labels: confidence-chosen cells can be used only with weights (Zrnic
   and Candès 2024; Kossen et al. 2021), and with weights they stayed valid but saved nothing, since in 2022 the surest
   fifth of the disagreements was wrong in 30 of 34 cells.
-- Next steps: independent, well-located references (drones, divers, small robots) sampled by design; Landsat as a
-  second input.
+- Next steps: independent, well-located references (drones, divers, small robots) sampled by design.
 - Limits: one labeler; NAIP is one day against a quarterly map; Kelpwatch's 20% canopy line; two test coasts; one
   region.
 

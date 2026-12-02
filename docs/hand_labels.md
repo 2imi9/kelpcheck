@@ -368,4 +368,40 @@ differ; the cells only Kelpwatch calls kelp were denser in 2022 (median 60%) and
 The four hand-label sets (labels, keys and chips) are also in a Hugging Face dataset (labels under CC BY 4.0),
 `2imi9/kelpcheck-hand-labels` (991 files, 674 MB; the first three uploaded on 2026-11-28 by
 `cluster/hf_hand_labels_upload.sh`, the 2020 set added on 2026-11-30 by `cluster/hf_hand_labels_add_2020.sh`; its card
-is `docs/hf_hand_labels_card.md`). The example figure was added on 2026-11-30.
+is `docs/hf_hand_labels_card.md`). The example figure was added on 2026-11-30. Sets P, Q and R, below, are not in it.
+
+## Landsat-on-NAIP sets P, Q and R (exploratory_landsat_naip.md; AICR jobs 2005200 and 2012329, 2026-12-01)
+
+The plan is [`exploratory_landsat_naip.md`](../protocols/exploratory/exploratory_landsat_naip.md), frozen by 5e1d0f4,
+with its estimate code brought in line with it in 5b2efad before any label was saved. In each year it labels every
+kept cell where the 3-of-5 call of a Landsat arm (`s2`, `s2l8` or `l8`) differs from Kelpwatch and no earlier chip
+covers the cell, so that with the earlier sets every cell where any of the four OlmoEarth maps differs from Kelpwatch
+is labeled. The readings are in [Landsat](landsat.md).
+
+- Chips (job 2005200, CPU, 5 min): 75 cells to label in 2024, 53 in 2022 and 61 in 2020. Each set adds 5 kelp and 5
+  no-kelp decoys (cells where Kelpwatch and all four OlmoEarth maps agree and no chip covers the cell) and 10 repeats
+  of census cells: 95, 73 and 81 chips, sets `e3f9bdb83eca5a4c` (P), `3351189644ea1cbd` (Q) and `4bda7310e4ff0659`
+  (R). They were fetched and drawn as each year's earlier chips were: 2024 from USDA's image service with the first
+  set's contrast stretch, 2022 and 2020 from the same Planetary Computer quarter quads with each year's own stretch.
+- Labels: `hand_labels/naip2024_landsat/labels_e3f9bdb83eca5a4c.csv`, `naip2022_landsat/labels_3351189644ea1cbd.csv`
+  and `naip2020_landsat/labels_4bda7310e4ff0659.csv`, committed (f9bf5b5, cc78729 and 70ee10e) before the estimate
+  read any key. The saved times span 12 min 35 s, 8 min 32 s and 7 min 18 s. P: Kelp 66, Little kelp 16, No kelp 7,
+  Can't tell 6; Q: 56, 9, 5 and 3; R: 60, 9, 5 and 7.
+- Checks (job 2012329): a clear decoy label matched the class all five maps give on 9 of 10 (P), 8 of 8 (Q) and 6 of 8
+  (R), 23 of 26 together (88%); a repeat kept its first label's class on 10 of 10, 8 of 10 and 9 of 10, 27 of 30
+  together (90%). Neither check flags over the three sets (the flag is below 80%).
+
+## A random sample of the cells where the maps agree (exploratory_random_sample.md; drawn, not labeled)
+
+The plan is [`exploratory_random_sample.md`](../protocols/exploratory/exploratory_random_sample.md), frozen by
+72ceed0, with its chip and estimate code in f5e443f (a code review found no error that would change a result). It was
+to label a random sample of the kept cells where all five maps agree and no chip covers the cell, to give each map's
+match with NAIP on all kept cells rather than only where two maps differ. Chip job 2008899 (CPU, 5 min 30 s, 56 tests
+passed) split the 30,246 kept cell-quarters of 2024, 2022 and 2020 into the census (774), cells labeled earlier
+(390), all kelp (5,265), near none (4,514; every map calls none, within two cells of a kept cell some map calls kelp)
+and far none (19,303). It drew 40, 100 and 100 cells of the last three over the three years together and added 20
+repeats per year: sets S (2024, 91 chips, `dd81d06f1e621f9f`), T (2022, 102, `86204b65270e991a`) and U (2020, 107,
+`b160fa408ebda3ee`).
+
+On 2026-12-01, after labeling P, Q and R, the owner decided not to label S, T and U. None of their chips is labeled
+and none of the plan's lines was computed, so the sample has no result. The chips, keys, plan and code are kept.
