@@ -32,8 +32,9 @@ and `docs/`.
   along-shore runs.
 - Blind NAIP labels: the labeler marks canopy pixels on each chip without seeing any map; a census of every
   disagreement gives bounds (A - B - U) / N to (A - B + U) / N; samples are drawn and estimated with oe-inferencex.
-- Every test was written down and committed before its data was read (protocols/), and each result says whether it is
-  preregistered or exploratory.
+- Every test was written down before its data was read (protocols/: the first files are frozen by a SHA-256 in the
+  README, the later ones by the git commit that adds them), and each result says whether it is preregistered or
+  exploratory.
 
 ## 4. Results
 

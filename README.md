@@ -26,9 +26,9 @@ far coasts. Land from Natural Earth.
 | Q2c: do labels from a new coast help more? | No detectable effect |
 | NAIP: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | Depends on the year: OlmoEarth closer in 2020, Kelpwatch closer in 2022, no clear difference in 2024 or over all three (preregistered censuses) |
 | Planet and divers: is OlmoEarth closer than Kelpwatch to references not made from Landsat? | No clear difference (preregistered) |
-| Landsat: does adding Landsat 8/9 to Sentinel-2 help? | Agrees with Kelpwatch more (far-coast AP +0.047, p 0.008), but not clearly closer to NAIP over 2020 to 2024; a two-sensor index ranks more like Kelpwatch still (preregistered; NAIP check exploratory) |
+| Landsat: does adding Landsat 8/9 to Sentinel-2 help? | Agrees with Kelpwatch more (far-coast AP +0.047, p 0.008), but not clearly closer to NAIP over 2020, 2022 and 2024; a two-sensor index ranks more like Kelpwatch still (preregistered; NAIP check exploratory) |
 | Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; Spearman −0.37 to −0.50) |
-| How should a checker spend 40 labels on the disagreements? | On a random sample: it found 2022's answer 97% of the time and never named a map a census rules out; the 40 least sure cells could not tell, and 40 chosen by confidence with weights stayed valid but found it only 61% of the time (exploratory) |
+| How should a checker spend 40 labels on the disagreements? | On a random sample: it found 2022's answer 97% of the time and never named a map a census rules out; the 40 least sure cells could not tell, and 40 chosen by confidence with weights stayed valid but found it only 61% of the time, against 99% for random labels in the same replay (exploratory) |
 
 Every "error" in the table is a disagreement with Kelpwatch, which is why the disagreements were labeled blind on
 NAIP. In all three years NAIP shows kelp on most cells where only one map calls kelp, so most disagreements are
@@ -104,7 +104,7 @@ Each was recorded here before the data it governs was read.
 | [`exploratory_naip_confidence_2024.md`](protocols/exploratory/exploratory_naip_confidence_2024.md) (item 7, exploratory) | 2026-11-09 | `05abb40338c23f17261b98b2ce8a40cfbf25bf922bed5dd5ccd7331eda245994` |
 | [`exploratory_skema_2024.md`](protocols/exploratory/exploratory_skema_2024.md) (item 5, exploratory) | 2026-11-10 | `ab53e3ddf99ba5c415002b6aabaed8160d09ece12c36c652a472d920e9e30496` |
 
-From amendment 4 on, a file is frozen by the git commit that adds it (`git log -- <file>` shows when), not by a hash
+From amendment 4 on, a file is frozen by the git commit that adds it (`git log --follow -- <file>` shows when), not by a hash
 in this table.
 
 Details of each step, including what the amendments change and why, are in [docs/](docs/).

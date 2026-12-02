@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below."
+title: "KelpCheck: a giant kelp map that knows where to check"
+type: software
+version: "1.0"
+date-released: "2026-12-02"
+authors:
+  - given-names: Ziming
+    family-names: Qi
+abstract: >-
+  Can an Earth foundation model map kelp forests, and know where it is wrong? OlmoEarth Tiny is fine-tuned on
+  Sentinel-2 imagery with Kelpwatch labels from the west end of the Santa Barbara Channel, tested on two coasts it
+  never trained on, and checked against references it never learned from: blind hand labels on NAIP aerial imagery,
+  Planet's kelp maps and diver surveys. Every preregistered test was written down before its data was read.
+license: MIT
+repository-code: "https://github.com/2imi9/kelpcheck"
+keywords:
+  - giant kelp
+  - remote sensing
+  - Sentinel-2
+  - Landsat
+  - OlmoEarth
+  - Kelpwatch
+  - NAIP
+  - uncertainty
+  - preregistration
+references:
+  - type: dataset
+    title: "KelpCheck hand labels on NAIP"
+    authors:
+      - given-names: Ziming
+        family-names: Qi
+    url: "https://huggingface.co/datasets/2imi9/kelpcheck-hand-labels"
+    license: CC-BY-4.0
