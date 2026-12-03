@@ -38,6 +38,7 @@ uint8 top-k export), float32 outputs, batch 1 at prediction, and `export_maps.py
 | `landsat_layer.json`, `model_tiny_l8.yaml`, `model_tiny_s2l8.yaml`, `landsat_smoke.py`, `slurm/landsat_*.sbatch` | the Landsat plan ([`prereg_landsat.md`](../protocols/landsat/prereg_landsat.md), amendment 1): the layer (USGS M2M; the first, AWS version kept as `landsat_layer_aws.json`), the two new arms, and the dataset copy, smoke test, download and gate jobs. The smoke and download jobs need `~/.usgs_m2m` (mode 600) with `M2M_USERNAME` and `M2M_TOKEN` |
 | `slurm/predict_years.sbatch` | trained runs on more years: predict, map with the gate and score (RUNS, YEARS, COVER_LAYER on the submit line) |
 | `slurm/independent.sbatch` | the independent-reference comparison ([`prereg_independent_refs.md`](../protocols/independent_refs/prereg_independent_refs.md)): Planet and SBC LTER divers |
+| `model_base12.yaml`, `slurm/size_*.sbatch` | the model-size plan ([`prereg_model_size.md`](../protocols/model_size/prereg_model_size.md)): OlmoEarth v1.2 Base with Tiny's recipe (runs `sz_b12_<seed>` through `seed_run.sbatch` and `predict_years.sbatch`), then the Kelpwatch results (`size_results`), the NAIP chips (`size_naip_chips`) and the NAIP estimate (`size_naip_estimate`) |
 | `slurm/backup_scratch_update.sbatch` | brings the /home copy of scratch up to date (new and changed files; replaced copies kept as `.pre-2026-11-27`) |
 
 The other numbered jobs (07 and 08 for scoring the first runs, 11 to 28 for the analyses) and the scripts they call
