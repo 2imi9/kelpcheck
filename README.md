@@ -81,6 +81,12 @@ Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](
    the disagreement chips per set ([hand labels](docs/hand_labels.md)).
 3. Decide whether to extend past 2024.
 
+## Citing
+
+Version 1.0 is archived on Zenodo as [10.5281/zenodo.24771222](https://doi.org/10.5281/zenodo.24771222);
+[10.5281/zenodo.24771221](https://doi.org/10.5281/zenodo.24771221) always points to the latest version. The citation
+is in [`CITATION.cff`](CITATION.cff).
+
 ## License
 
 The code is under the MIT license ([`LICENSE`](LICENSE)). The hand labels are under CC BY 4.0, in the Hugging Face

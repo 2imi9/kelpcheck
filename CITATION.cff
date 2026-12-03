@@ -4,6 +4,7 @@ title: "KelpCheck: a giant kelp map that knows where to check"
 type: software
 version: "1.0"
 date-released: "2026-12-02"
+doi: "10.5281/zenodo.24771221"
 authors:
   - given-names: Ziming
     family-names: Qi
