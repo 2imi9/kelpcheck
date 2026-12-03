@@ -1,0 +1,90 @@
+# Search candidate C2 for OlmoEarth v1.2 Base (protocols/model_size/prereg_model_size_tuned.md): model_base12.yaml with only training settings changed:
+# C1 with a cosine schedule over 50 epochs to 0, 50 epochs with no early stop, and gradient clipping at 1.0.
+# Fit only, by cluster/slurm/tune_fit.sbatch; never used for a test score or a map.
+seed_everything: 0
+model:
+  class_path: rslearn.train.lightning_module.RslearnLightningModule
+  init_args:
+    model:
+      class_path: rslearn.models.singletask.SingleTaskModel
+      init_args:
+        encoder:
+          - class_path: rslearn.models.olmoearth_pretrain.model.OlmoEarth
+            init_args: {model_id: OLMOEARTH_V1_2_BASE, patch_size: 4, embedding_size: 768, use_legacy_timestamps: true}
+        decoder:
+          - class_path: rslearn.models.unet.UNetDecoder
+            init_args: {in_channels: [[4, 768]], out_channels: 2, conv_layers_per_resolution: 1}
+          - class_path: rslearn.train.tasks.segmentation.SegmentationHead
+    optimizer:
+      class_path: rslearn.models.olmoearth_pretrain.optimizer.LayerDecayAdamW
+      init_args: {lr: 0.0001, layer_decay_rate: 0.65, num_layers: 12}
+    scheduler:
+      class_path: rslearn.train.scheduler.CosineAnnealingScheduler
+      init_args: {T_max: 50, eta_min: 0}
+data:
+  class_path: rslearn.train.data_module.RslearnDataModule
+  init_args:
+    path: ${DATASET}
+    inputs:
+      sentinel2_l2a:
+        data_type: raster
+        layers: [sentinel2_l2a]
+        bands: [B02, B03, B04, B08, B05, B06, B07, B8A, B11, B12, B01, B09]
+        passthrough: true
+        dtype: FLOAT32
+        load_all_layers: true
+        load_all_item_groups: true
+      targets:
+        data_type: raster
+        layers: [label]
+        bands: [label]
+        dtype: INT32
+        is_target: true
+    task:
+      class_path: rslearn.train.tasks.segmentation.SegmentationTask
+      init_args:
+        num_classes: 2
+        nodata_value: 255
+        class_names: [absent, present]
+        metric_kwargs: {average: micro}
+        enable_multiclass_metrics: true
+        report_metric_per_class: true
+        output_probs: true
+    batch_size: 24
+    num_workers: 16
+    default_config:
+      crop_size: 128
+      transforms:
+        - class_path: rslearn.models.olmoearth_pretrain.norm.OlmoEarthNormalize
+          init_args:
+            band_names:
+              sentinel2_l2a: [B02, B03, B04, B08, B05, B06, B07, B8A, B11, B12, B01, B09]
+    train_config: {groups: [label_q2], tags: {split: train}}
+    val_config: {groups: [label_q2], tags: {split: val}, load_all_crops: true}
+    test_config: {groups: [label_q2], tags: {split: test}, load_all_crops: true}
+    predict_config: {groups: ["${PREDICT_GROUP}"], crop_size: 128, load_all_crops: true, skip_targets: true}
+trainer:
+  accelerator: gpu
+  devices: 1
+  strategy: auto
+  max_epochs: 50
+  gradient_clip_val: 1.0
+  check_val_every_n_epoch: 1
+  logger:
+    class_path: lightning.pytorch.loggers.CSVLogger
+    init_args: {save_dir: "${MANAGEMENT_DIR}/${PROJECT_NAME}/${RUN_NAME}"}
+  callbacks:
+    - class_path: lightning.pytorch.callbacks.LearningRateMonitor
+      init_args: {logging_interval: epoch}
+    - class_path: lightning.pytorch.callbacks.EarlyStopping
+      init_args: {monitor: val_present_classwise_f1, mode: max, patience: 50}
+    - class_path: rslearn.train.callbacks.checkpointing.ManagedBestLastCheckpoint
+      init_args: {monitor: val_present_classwise_f1, mode: max}
+    - class_path: rslearn.train.prediction_writer.RslearnWriter
+      init_args:
+        output_layer: ${OUTPUT_LAYER}
+        merger: {class_path: rslearn.train.prediction_writer.RasterMerger}
+project_name: ${PROJECT_NAME}
+run_name: ${RUN_NAME}
+management_dir: ${MANAGEMENT_DIR}
+log_mode: "no"   # quoted: bare no is a YAML boolean. With "auto", rslearn's fit rejects any logger but W&B/MLflow

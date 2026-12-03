@@ -48,6 +48,7 @@ COMMANDS = {
     "size": ("kelp.size", [], "new (prereg_model_size.md)"),
     "size-naip-sample": ("kelp.handlabels.size_naip_sample", [], "new (prereg_model_size.md)"),
     "size-naip-estimate": ("kelp.handlabels.size_naip_estimate", [], "new (prereg_model_size.md)"),
+    "tune": ("kelp.tune", [], "new (prereg_model_size_tuned.md)"),
     "independent": ("kelp.independent", [], "new (prereg_independent_refs.md)"),
     "aviris-download": ("kelp.aviris.download", [], "new (prereg_aviris_2022.md)"),
     "aviris-reference": ("kelp.aviris.reference", [], "new (prereg_aviris_2022.md)"),
