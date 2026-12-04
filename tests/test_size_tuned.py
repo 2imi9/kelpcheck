@@ -1,5 +1,5 @@
-"""Tests of the tuned model-size analysis and chips (protocols/model_size/prereg_model_size_tuned.md), with stand-in
-data: no cells files, no network, no chips."""
+"""Tests of the tuned model-size analysis, chips and estimate (protocols/model_size/prereg_model_size_tuned.md), with
+stand-in data: no cells files, no network, no chips, no labels."""
 
 import argparse
 import json
@@ -11,7 +11,9 @@ import pytest
 from kelp import size as sz
 from kelp import size_tuned as st
 from kelp.handlabels import landsat_naip_sample as ns
+from kelp.handlabels import size_naip_estimate as sne
 from kelp.handlabels import size_naip_sample as sns
+from kelp.handlabels import size_tuned_naip_estimate as stne
 from kelp.handlabels import size_tuned_naip_sample as stn
 
 
@@ -177,3 +179,84 @@ def test_selection_takes_the_tuned_maps_only():
     labeled = np.array([False, True, False, False, False])
     new, differ = ns.select(kw, votes, labeled, arms=stn.NEW)
     assert list(new) == [0, 3] and list(differ) == ["tiny_t", "base_t"]  # cell 1: base_t differs, but a chip covers it
+
+
+def test_n2_pairs_maps_and_words_are_the_plans():
+    assert stne.MAPS == stn.MAPS and stne.DECISION == ("base_t", "tiny_t") and stne.PAIRS[0] == stne.DECISION
+    reported = {("base_t", "b12"), ("base_t", "kelpwatch"), ("tiny_t", "s2"), ("tiny_t", "kelpwatch"), ("s2", "ts_base")}
+    assert {stne.DECISION} | reported | set(sne.CHECKED) | set(stne.FIRST_PLAN) == set(stne.PAIRS)
+    assert len(stne.PAIRS) == len(set(stne.PAIRS)) == 9
+    assert stne.FIRST_PLAN == [sne.DECISION] and stne.CHECKED == sne.CHECKED
+    assert stne.RUN_PAIRS == [("base_t", "tiny_t"), ("tiny_t", "s2"), ("s2", "ts_base")]
+    assert (stne.MARGIN, stne.EXPECT_N) == (29, 30246) and stne.SOURCES == (*stn.SOURCES, "tuned")
+    assert stne.READING is sne.READING and stne.PLAN == st.PLAN
+    assert stne.N_WORDS[sne.decide_n(60, 20, 10, 30246)[0]] == "the base_t map is closer to NAIP"
+    assert stne.N_WORDS[sne.decide_n(10, 50, 10, 30246)[0]] == "the tiny_t map is closer to NAIP"
+    assert stne.N_WORDS[sne.decide_n(59, 20, 10, 30246)[0]] == "no clear difference beyond a rerun"
+    assert all((st.C.ROOT / f).exists() for f in stne.FILES)
+
+
+def test_n2_earlier_labels_add_the_first_size_plans_set_last(monkeypatch):
+    first = pd.DataFrame({"id": ["H1", "P1"], "stratum": ["census", "to_label"], "label": ["Kelp", "No kelp"],
+                          "census": [True, False], "source": ["census", "landsat"]},
+                         index=pd.Index(["a", "b"], name="station"))
+    size = pd.DataFrame({"id": ["L001", "L002", "L003"], "station": ["c", "a", "d"],
+                         "stratum": ["to_label", "repeat", "decoy_kelp"], "label": ["Kelp", "No kelp", "Kelp"]})
+    monkeypatch.setattr(stne.sne, "earlier_labels", lambda year, a: first.copy())
+    monkeypatch.setattr(stne.ne, "labeled_set", lambda job, labels: (size.copy(), "set"))
+    a = argparse.Namespace(size="chips", size_labels_2024="labels.csv")
+    got = stne.earlier_labels(2024, a)
+    assert list(got.index) == ["a", "b", "c", "d"]
+    assert (got.loc["a", "label"], got.loc["a", "source"]) == ("Kelp", "census")  # the repeat's label does not stand
+    assert list(got.loc[["c", "d"], "source"]) == ["size", "size"] and not got.loc[["c", "d"], "census"].any()
+    size.loc[0, "id"] = "D001"  # this plan's letter in the first plan's folder
+    with pytest.raises(AssertionError, match="first model-size"):
+        stne.earlier_labels(2024, a)
+
+
+def test_n2_new_cells_are_the_tuned_maps_uncovered_disagreements():
+    stations = pd.Index(["a", "b", "c", "d", "e"])
+    kw = np.array([1, 0, 1, 0, 1])
+    b12 = np.array([1, 1, 1, 0, 1])
+    votes = {"ts_base": kw.copy(), "b12": b12, "base_t": b12.copy(), "tiny_t": np.array([0, 0, 1, 1, 1])}
+    assert stne.new_cells(stations, votes, kw, pd.Index(["b"])) == {"a", "d"}  # b: base_t differs, a label covers it
+    assert stne.new_cells(stations, votes, kw, pd.Index(["a", "b", "d"])) == set()
+
+
+def test_n2_reads_decision_k2_of_this_plan_only():
+    res = {"meta": {"plan": st.PLAN},
+           "decision": {**st.DECISION, "diff": -0.047, "p": 0.016, "decision": "agrees with Kelpwatch less"}}
+    k = stne.k2_of(res)
+    assert stne.READING[(stne.K_SHORT[k["decision"]], None)] == \
+        "The bigger model follows Kelpwatch less without coming closer to NAIP"
+    for bad in ({**res, "meta": {"plan": sz.PLAN}}, {**res, "decision": {**res["decision"], "coast": "middle"}},
+                {**res, "decision": {**res["decision"], "decision": "closer"}}):
+        with pytest.raises(AssertionError, match="not decision K2"):
+            stne.k2_of(bad)
+
+
+def test_n2_run_and_confidence_lines_use_this_plans_pairs():
+    naip = np.array(["1", "0", "?", "1"])
+    part = np.array(["kelpwatch_only", "olmoearth_only", "both_kelp", "both_none"])
+    calls = {m: pd.DataFrame({f"{m}_{s}": [1.0, 0.0, 1.0, 1.0] for s in range(2)})
+             for m in ("base_t", "tiny_t", "s2", "ts_base")}
+    calls["tiny_t"]["tiny_t_1"] = [1.0, 1.0, 1.0, 0.0]
+    votes = {m: np.array([1, 0, 1, 1]) for m in calls}
+    out, matches = stne.run_lines(calls, votes, naip, part)
+    assert list(out["pairs"]) == ["base_t minus tiny_t", "tiny_t minus s2", "s2 minus ts_base"]
+    assert list(matches["tiny_t"]) == [3.0, 1.0] and out["pairs"]["base_t minus tiny_t"]["diff"] == 1.0
+    u = np.random.default_rng(0).random(40)
+    e = np.r_[np.ones(15, int), np.zeros(25, int)]
+    sets = {n: (u, e) for c in calls.values() for n in c.columns}
+    sets["tiny_t_0"] = (u, np.r_[np.ones(5, int), np.zeros(35, int)])  # too few errors for an AUC
+    got = stne.conf_lines(sets, {m: list(c.columns) for m, c in calls.items()})
+    assert list(got["pairs"]) == list(out["pairs"]) and got["pairs"]["s2 minus ts_base"] == {"diff": 0.0, "p": 1.0}
+    assert got["runs"]["tiny_t_0"]["auc"] is None and got["pairs"]["base_t minus tiny_t"] == {"diff": None, "p": None}
+
+
+def test_n2_label_note_flags_on_either_plans_sets():
+    ok = stne.ne.label_checks(10, 10, 9, 10, 9, 9)  # 90% of clear decoys match, 90% of repeats read the same
+    low = stne.ne.label_checks(10, 10, 9, 10, 7, 7)  # 70% of repeats read the same: flags
+    assert not (ok["decoys"]["flag"] or ok["repeats"]["flag"]) and low["repeats"]["flag"]
+    assert stne.label_note(ok, ok) is None
+    assert stne.label_note(ok, low) == stne.label_note(low, ok) == sne.LABEL_NOTE  # the first plan's sets count too

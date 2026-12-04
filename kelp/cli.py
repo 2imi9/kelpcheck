@@ -51,6 +51,7 @@ COMMANDS = {
     "tune": ("kelp.tune", [], "new (prereg_model_size_tuned.md)"),
     "size-tuned": ("kelp.size_tuned", [], "new (prereg_model_size_tuned.md)"),
     "size-tuned-naip-sample": ("kelp.handlabels.size_tuned_naip_sample", [], "new (prereg_model_size_tuned.md)"),
+    "size-tuned-naip-estimate": ("kelp.handlabels.size_tuned_naip_estimate", [], "new (prereg_model_size_tuned.md)"),
     "independent": ("kelp.independent", [], "new (prereg_independent_refs.md)"),
     "aviris-download": ("kelp.aviris.download", [], "new (prereg_aviris_2022.md)"),
     "aviris-reference": ("kelp.aviris.reference", [], "new (prereg_aviris_2022.md)"),
