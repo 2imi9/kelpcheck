@@ -18,6 +18,9 @@ hand_labels/naip2020_landsat/chips/
 hand_labels/naip2024_random/chips/
 hand_labels/naip2022_random/chips/
 hand_labels/naip2020_random/chips/
+hand_labels/naip2024_size/chips/
+hand_labels/naip2022_size/chips/
+hand_labels/naip2020_size/chips/
 
 # Local drafts, not in git
 private/

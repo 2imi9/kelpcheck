@@ -26,7 +26,9 @@ far coasts. Land from Natural Earth.
 | Q2c: do labels from a new coast help more? | No detectable effect |
 | NAIP: where OlmoEarth and Kelpwatch disagree, which matches aerial imagery? | Depends on the year: OlmoEarth closer in 2020, Kelpwatch closer in 2022, no clear difference in 2024 or over all three (preregistered censuses) |
 | Planet and divers: is OlmoEarth closer than Kelpwatch to references not made from Landsat? | No clear difference (preregistered) |
+| AVIRIS-NG 2022: on an imaging spectrometer, which map is closer where they disagree? | No decision: the footprint rule failed its check on the cells both maps call empty (75% match, 80% needed), so NAIP's 2022 answer stands alone. Reported only: both rules' bounds lie on Kelpwatch's side, as NAIP's do, the cover rule's not robustly; the NAIP labels agree with AVIRIS-NG on 132 of 134 cells clear in both (preregistered) |
 | Landsat: does adding Landsat 8/9 to Sentinel-2 help? | Agrees with Kelpwatch more (far-coast AP +0.047, p 0.008), but not clearly closer to NAIP over 2020, 2022 and 2024; a two-sensor index ranks more like Kelpwatch still (preregistered; NAIP check exploratory) |
+| Model size: does a bigger encoder (OlmoEarth v1.2 Base) follow Kelpwatch more? | Less on the far coast in 2024: AP −0.053 against Tiny (p 0.008), and −0.047 after a search for each size's own training settings, which kept Base's (p 0.016); in 2020 and 2022 the gap has no consistent sign; whether the Base map is closer to NAIP waits for labels (preregistered) |
 | Q3: is canopy lower when the water is warm? | Yes on all three stretches (preregistered; Spearman −0.37 to −0.50) |
 | How should a checker spend 40 labels on the disagreements? | On a random sample: it found 2022's answer 97% of the time and never named a map a census rules out; the 40 least sure cells could not tell, and 40 chosen by confidence with weights stayed valid but found it only 61% of the time, against 99% for random labels in the same replay (exploratory) |
 
@@ -59,7 +61,7 @@ Kelpwatch's: about 1.5 times in 2026, a low-kelp year.
 
 Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](docs/q2c.md) ·
 [Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) ·
-[independent references](docs/independent_refs.md) · [Landsat](docs/landsat.md) · [spending labels](docs/label_budget.md) · [other checks](docs/notes.md)
+[independent references](docs/independent_refs.md) · [AVIRIS-NG](docs/aviris.md) · [Landsat](docs/landsat.md) · [model size](docs/model_size.md) · [spending labels](docs/label_budget.md) · [other checks](docs/notes.md)
 
 ## Layout
 

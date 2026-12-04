@@ -3,6 +3,7 @@
 The plan is [`prereg_independent_refs.md`](../protocols/independent_refs/prereg_independent_refs.md), frozen by git commit `dfc6138` on 2026-11-27, before any map was set
 beside Planet or the diver data. Both references are independent of Landsat, the sensor Kelpwatch is made from.
 Neither is ground truth: Planet is a classifier's output, and divers count kelp on a few transects per reef.
+A third reference, NASA's AVIRIS-NG flights of spring 2022, is in [aviris.md](aviris.md).
 
 ## What ran
 

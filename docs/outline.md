@@ -49,6 +49,9 @@ and `docs/`.
 - Confidence against NAIP: no relation in 2024 (pooled AUC 0.50 to 0.62), reversed in 2022 (0.11 to 0.29), and in 2020
   the preregistered like-with-like test could not run (too few errors per group; pooled 0.44 to 0.53).
 - Planet and divers: no clear difference between OlmoEarth and Kelpwatch (preregistered).
+- AVIRIS-NG 2022 (preregistered): no decision, since the footprint rule failed its check on the cells both maps call
+  empty, so NAIP's 2022 answer stands alone; reported only, both rules' bounds lie on Kelpwatch's side, as NAIP's do
+  (the cover rule's not robustly), and the NAIP labels agree with the instrument on 132 of 134 cells clear in both.
 - Landsat 8/9 as a second input (preregistered): the far-coast map agrees more with Kelpwatch (AP +0.047, p 0.008),
   and a simple index with both sensors ranks more like Kelpwatch still. On NAIP, with every disagreement labeled
   (exploratory), it is not clearly closer than Sentinel-2 alone over 2020 to 2024 (-0.30 to +0.40 points), and Landsat

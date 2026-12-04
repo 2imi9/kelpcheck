@@ -262,6 +262,13 @@ A first look at why (exploratory, after the estimate, from the files already on 
   on Sentinel-2, but thinner than what the runs learned to call kelp, mostly in places that were bare in 2024.
   Exploratory; one quarter, three scenes.
 
+**Against AVIRIS-NG** ([aviris.md](aviris.md), preregistered line 2): NASA's imaging spectrometer flew the same
+coasts on nine days in April and May 2022, and a fixed rule that saw no label reads its canopy. Where both its rule A
+class and the 2022 hand label (sets Y and Q) are clear, they agree on 132 of 134 cells (98.5%), and on 148 of 161
+(91.9%) from the flight nearest 17 May. The decoys match wherever rule A is clear (46 of 46; under rule B, 37 of 41).
+Most of the cells they read differently are Kelp on NAIP that AVIRIS-NG puts between 3% and 20% cover (69 cells), or
+Little kelp it reads as No kelp (12).
+
 ## NAIP 2020 (prereg_hand_labels_2020.md; AICR jobs 1971941 and 1974595, 2026-11-29 and 30)
 
 The plan is [`prereg_hand_labels_2020.md`](../protocols/hand_labels/prereg_hand_labels_2020.md), frozen by the commit that adds it (f34171f), with its
