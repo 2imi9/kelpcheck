@@ -21,6 +21,9 @@ hand_labels/naip2020_random/chips/
 hand_labels/naip2024_size/chips/
 hand_labels/naip2022_size/chips/
 hand_labels/naip2020_size/chips/
+hand_labels/naip2024_tuned/chips/
+hand_labels/naip2022_tuned/chips/
+hand_labels/naip2020_tuned/chips/
 
 # Local drafts, not in git
 private/
