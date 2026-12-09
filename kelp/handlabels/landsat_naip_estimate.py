@@ -21,11 +21,12 @@ Output: outputs/landsat_naip/results.json               every line the plan repo
 
 Labels are read as before: Kelp 1, No kelp 0, Little kelp and Can't tell ?; a cell's first label of the year stands.
 A year's completed set is every kept cell where any of the four OlmoEarth maps (the 3-of-5 calls of ts_base_*,
-ls_s2_*, ls_s2l8_* and ls_l8_*) differs from Kelpwatch, and every one must be labeled. For each pair of maps, on the
-cells where they differ: A (the first map matches NAIP), B (the second does), U (?), and the census bounds
-(A - B - U) / N to (A - B + U) / N over the year's N kept cells. The first map is closer to NAIP if the lower bound is
-above 0, the second if the upper bound is below 0, else there is no clear difference. Pooled: A, B, U and N summed
-over the years.
+ls_s2_*, ls_s2l8_* and ls_l8_*) differs from Kelpwatch, and every one must be labeled. A map with no cells file
+for a year is left out and listed, and it must be one that was left out when the year's chips were chosen.
+For each pair of maps, on the cells where they differ: A (the first map matches NAIP), B (the second does), U (?),
+and the census bounds (A - B - U) / N to (A - B + U) / N over the year's N kept cells. The first map is closer to
+NAIP if the lower bound is above 0, the second if the upper bound is below 0, else there is no clear difference.
+Pooled: A, B, U and N summed over the years.
 """
 
 import argparse
@@ -132,11 +133,12 @@ def describe(codes, pooled):
 
 def label_checks(dec_chips, dec_clear, dec_match, rep_chips, rep_same, rep_read):
     """The decoy and repeat checks with their flags (below 80% of clear decoys matching, or of repeats with the same
-    class read as 1, 0 or ?)."""
+    class read as 1, 0 or ?). The decoy check also flags when no decoy has a clear label, as the censuses' decoy checks
+    do: with no share to read, the check has not passed."""
     d = dec_match / dec_clear if dec_clear else None
     r = rep_read / rep_chips if rep_chips else None
     return {"decoys": {"chips": int(dec_chips), "clear": int(dec_clear), "match": int(dec_match),
-                       "share": None if d is None else float(d), "flag": bool(d is not None and d < s24.DECOY_MIN)},
+                       "share": None if d is None else float(d), "flag": bool(d is None or d < s24.DECOY_MIN)},
             "repeats": {"chips": int(rep_chips), "same_class": int(rep_same), "same_read_class": int(rep_read),
                         "share_read": None if r is None else float(r), "flag": bool(r is not None and r < s24.DECOY_MIN)}}
 
@@ -195,6 +197,16 @@ def census_2020(stations, census, kwk, first):
     return pop, pd.DataFrame({"kelpwatch": kwk.astype(float)}, index=stations)
 
 
+def same_maps(year, left, summary):
+    """Stops unless the maps left out now are the maps left out when the year's chips were chosen (the new set's
+    summary.json). A cells file lost or added since then would change the completed set, so the labels would no longer
+    cover the set the plan describes."""
+    then = sorted(summary["maps_left_out"])
+    if sorted(left) != then:
+        raise SystemExit(f"{year}: maps left out now {sorted(left)}, when the chips were chosen {then}: a cells file "
+                         "is missing or new, so the completed set is not the one that was labeled")
+
+
 def year_lines(year, a, out):
     """Every line of one year; writes the year's cells table. Returns the lines, each pair's ((A, B, U, N), split),
     each map's per-run matches, and the label-check tally."""
@@ -211,6 +223,9 @@ def year_lines(year, a, out):
     # The new set: its cells to label must be exactly the completed set's cells no earlier chip labels.
     new_dir, new_labels = Path(a.new) / str(year), getattr(a, f"new_labels_{year}")
     new, chip_set = labeled_set(new_dir, new_labels)
+    summ = json.loads((new_dir / "key" / "summary.json").read_text())
+    assert summ["year"] == year and summ["set"] == chip_set, f"{year}: summary.json is not the labeled set's"
+    same_maps(year, left, summ)
     to = new[new.stratum == "to_label"]
     assert not to.station.isin(first.index).any(), f"{year}: a new chip is on a cell labeled before"
     anyd = np.logical_or.reduce([votes[m] != kwk for m in votes])

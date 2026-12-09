@@ -113,7 +113,11 @@ def scores(c, ok, role):
 
 def decide(diff, p):
     """The plan's rule on the far-coast AP difference (Sentinel-2 and Landsat minus Sentinel-2 only): agreement with
-    Kelpwatch, not accuracy."""
+    Kelpwatch, not accuracy. Stops if the difference or its p has no value (a run with no AP, as on a coast with no
+    kelp cells): the plan gives no rule for that, and an empty comparison is not "no clear difference"."""
+    if not (np.isfinite(diff) and np.isfinite(p)):
+        raise SystemExit("the decision's difference or p has no value (a run has no AP): the plan gives no rule for "
+                         "that, so it needs an amendment first")
     if p < ALPHA:
         return "agrees with Kelpwatch more" if diff > 0 else "agrees with Kelpwatch less"
     return "no clear difference"

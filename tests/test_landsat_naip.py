@@ -107,8 +107,25 @@ def test_label_checks_flag_below_80_percent():
     got = ne.label_checks(*np.array([30, 25, 19, 30, 26, 24]))  # pooled tallies arrive as numpy integers
     assert got["decoys"]["flag"] is True and got["decoys"]["share"] == pytest.approx(0.76)
     assert got["repeats"]["flag"] is False and got["repeats"]["share_read"] == pytest.approx(0.8)
-    assert ne.label_checks(0, 0, 0, 0, 0, 0)["decoys"] == {"chips": 0, "clear": 0, "match": 0, "share": None,
-                                                           "flag": False}
+
+
+def test_label_checks_flag_when_no_decoy_has_a_clear_label():
+    got = ne.label_checks(*np.array([20, 0, 0, 10, 9, 9]))  # every decoy was labeled Little kelp or Can't tell
+    assert got["decoys"] == {"chips": 20, "clear": 0, "match": 0, "share": None, "flag": True}
+    assert got["repeats"]["flag"] is False and got["repeats"]["share_read"] == pytest.approx(0.9)
+    none = ne.label_checks(0, 0, 0, 0, 0, 0)  # no decoy at all: the decoy check has not passed either
+    assert none["decoys"] == {"chips": 0, "clear": 0, "match": 0, "share": None, "flag": True}
+    assert none["repeats"] == {"chips": 0, "same_class": 0, "same_read_class": 0, "share_read": None, "flag": False}
+    assert ne.label_checks(20, 1, 1, 10, 9, 9)["decoys"]["flag"] is False  # one clear decoy, and it matches
+
+
+def test_maps_left_out_must_be_those_left_out_when_the_chips_were_chosen():
+    ne.same_maps(2024, {}, {"maps_left_out": {}})
+    ne.same_maps(2020, {"s2": ["ls_s2_3"]}, {"maps_left_out": {"s2": ["ls_s2_3", "ls_s2_4"]}})  # the plan's 2020 case
+    with pytest.raises(SystemExit, match=r"2022: maps left out now \['l8'\], when the chips were chosen \[\]"):
+        ne.same_maps(2022, {"l8": ["ls_l8_0"]}, {"maps_left_out": {}})  # a cells file lost since then
+    with pytest.raises(SystemExit, match=r"2020: maps left out now \[\], when the chips were chosen \['s2'\]"):
+        ne.same_maps(2020, {}, {"maps_left_out": {"s2": ["ls_s2_3"]}})  # a map that was left out is there now
 
 
 def test_gaps_count_a_run_where_it_alone_differs():

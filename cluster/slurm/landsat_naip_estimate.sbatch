@@ -31,6 +31,7 @@ for j in "$R/hand_labels_2024" "$R/hand_labels_2024_census" "$R/hand_labels_2022
          "$N/2024" "$N/2022" "$N/2020"; do
   need "$j/key/key.csv"; need "$j/blind/index.js"
 done
+for y in 2024 2022 2020; do need "$N/$y/key/summary.json"; done   # each new set's record of the maps left out
 for f in hand_labels_2024/key/olmoearth_2024Q2.tif hand_labels_2024/key/kelpwatch_2024Q2.tif \
          hand_labels_2022/key/olmoearth_2022Q2.tif hand_labels_2022/key/kelpwatch_2022Q2.tif \
          hand_labels_2020/key/olmoearth_2020Q2.tif hand_labels_2020/key/kelpwatch_2020Q2.tif; do need "$R/$f"; done

@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from kelp import landsat as ls
 from kelp import size as sz
 from kelp.handlabels import landsat_naip_sample as ns
 from kelp.handlabels import size_naip_estimate as sne
@@ -39,6 +40,24 @@ def test_arm_table_and_decision_k():
     k = sz.decision_k(t)
     assert k["decision"] == "agrees with Kelpwatch more" and k["runs"] == {"arm": sz.ARMS["b12"], "against": sz.ARMS["s2"]}
     assert (k["year"], k["coast"], k["measure"]) == (2024, "far", "ap")
+
+
+def test_decision_stops_when_a_run_has_no_far_coast_ap():
+    rows = [{"run": f"{a}_{s}", "arm": a, "coast": c, **{m: base + s / 1000 for m in sz.MEASURES}}
+            for a, base in (("b12", 0.95), ("s2", 0.93), ("ts_base", 0.93)) for s in range(5)
+            for c in ("middle", "far")]
+    runs = pd.DataFrame(rows)
+    runs.loc[(runs.run == "b12_2") & (runs.coast == "far"), "ap"] = np.nan  # one run has no AP on the decision coast
+    t = sz.arm_table(runs)
+    d = t["far"]["pairs"]["b12 minus s2"]["ap"]
+    assert np.isfinite(d["diff"]) and np.isnan(d["p"])  # the table still reports the pair, its p with no value
+    with pytest.raises(SystemExit, match="no value"):  # not "no clear difference": the plan has no rule for it
+        sz.decision_k(t)
+    assert t["middle"]["pairs"]["b12 minus s2"]["ap"]["p"] == pytest.approx(2 / 252)  # the other coast is as before
+    for diff, p in ((np.nan, 0.01), (0.02, np.nan), (np.nan, np.nan)):
+        with pytest.raises(SystemExit, match="no value"):
+            ls.decide(diff, p)
+    assert ls.decide(0.02, 0.01) == "agrees with Kelpwatch more" and ls.decide(0.02, 0.2) == "no clear difference"
 
 
 def test_first_chip_stands_and_landsat_rows_are_never_census_rows():
