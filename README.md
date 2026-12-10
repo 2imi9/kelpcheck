@@ -59,6 +59,25 @@ does not (AUC 0.50 to 0.62 in 2024, 0.11 to 0.29 in 2022 and 0.44 to 0.53 in 202
 **Figure 5.** By year (five local base runs; bars are the range). (a) F1 and precision. (b) Kelp area called over
 Kelpwatch's: about 1.5 times in 2026, a low-kelp year.
 
+![Quarterly SST anomaly over the Santa Barbara Channel as a 3D cube with kelp cells in green: every quarter, then filtered to warm cells and kelp, next to Kelpwatch canopy on the three stretches](docs/figures/q3_sst_cube.png)
+
+**Figure 6.** Warm quarters and kelp canopy, 2002 Q3 to 2026 Q3, drawn with
+[zarr-sql-views](https://github.com/dzole0311/zarr-sql-views). (a) Quarterly SST anomaly (MUR) as a cube, one layer
+per quarter; kelp cells (Kelpwatch) are green and land is grey. (b) The same cube filtered in the browser with SQL to
+cells above +1 °C and kelp cells with at least 5 ha. The warm layers are 2014 to 2016, late 2018 and 2026; kelp
+columns run through the early years and thin out after 2014. (c) Kelpwatch canopy on the three stretches (12-month
+mean, stacked). Bands mark quarters whose Channel-mean anomaly is above +1 °C. Canopy is low in and after each warm
+period, and lowest in 2023, which had none. Q3 tests seasonal anomalies ([Q3](docs/q3.md)); the link is an
+association, not a cause.
+
+<details><summary>Animation: the cube built one quarter at a time</summary>
+
+![SST anomaly cube growing one quarter at a time from 2002 Q3 to 2026 Q3, kelp cells in green](docs/figures/q3_sst_cube.webp)
+
+</details>
+
+How it is made: [source](docs/figures/readme/source/q3_sst_cube/).
+
 Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](docs/q2c.md) ·
 [Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) ·
 [independent references](docs/independent_refs.md) · [AVIRIS-NG](docs/aviris.md) · [Landsat](docs/landsat.md) · [model size](docs/model_size.md) · [spending labels](docs/label_budget.md) · [other checks](docs/notes.md)

@@ -1,0 +1,353 @@
+diff --git a/src/App.tsx b/src/App.tsx
+index bb593df..f16a499 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,6 +1,6 @@
+ import { remapSlices } from './render/slice-remap';
+ import { snowfallExample, isSnowfallExample } from './engine/examples';
+-import { isWinterTime, timeLabel } from './engine/time-labels';
++import { isQuarterTime, isWinterTime, timeLabel } from './engine/time-labels';
+ import { squareExtent } from './engine/square-extent';
+ import { RegionDialog } from './components/RegionDialog';
+ import { valueRange, formatValue } from './render/value-scale';
+@@ -38,7 +38,7 @@ import { useMosaicState } from './analysis/state';
+ import { useAnalysis } from './analysis/useAnalysis';
+ import { TimeSeries } from './components/LinkedViews';
+ import { Button, Dialog, Popover, Slider, Tip, TooltipProvider } from './components/ui/primitives';
+-import { gradient, snowfallRange, type Palette } from './render/colors';
++import { gradient, quarterStyles, snowfallRange, type Palette } from './render/colors';
+ 
+ const DEFAULT_EXTENT: Extent = [-25, 34, 45, 72];
+ 
+@@ -154,7 +154,7 @@ export default function App() {
+     let region: Extent;
+     try {
+       validateExtent(e);
+-      region = isSnowfallExample(m.url) ? e : squareExtent(e);
++      region = isSnowfallExample(m.url) || isQuarterTime(m.timeUnits) ? e : squareExtent(e);
+     } catch (error) {
+       if (keepView) setRegionFailure({ message: 'Cannot move to this area.' });
+       else setError((error as Error).message);
+@@ -208,7 +208,13 @@ export default function App() {
+           setExtent(region);
+           setMetrics(r.metrics);
+           setBusy(false);
+-          if (isSnowfallExample(m.url) && ['winter_anomaly', 'event_anomaly'].includes(v)) {
++          const quarterStyle = isQuarterTime(m.timeUnits) ? quarterStyles[v] : undefined;
++          if (quarterStyle) {
++            if (!keepView) {
++              setPalette(quarterStyle.palette);
++              setRange([...quarterStyle.range]);
++            }
++          } else if (isSnowfallExample(m.url) && ['winter_anomaly', 'event_anomaly'].includes(v)) {
+             if (!keepView) setRange([...snowfallRange]);
+           } else if (!keepView || paletteRef.current !== 'snowfall') {
+             const nextRange = valueRange(r.volume.min, r.volume.max);
+@@ -645,6 +651,8 @@ export default function App() {
+                                   <option value="snowfall">
+                                     Snowfall anomaly (brown–white–blue)
+                                   </option>
++                                  <option value="anomaly">Anomaly (blue–white–red)</option>
++                                  <option value="kelp">Kelp canopy</option>
+                                   <option value="thermal">Thermal</option>
+                                   <option value="ocean">Ocean</option>
+                                   <option value="ember">Ember</option>
+diff --git a/src/analysis/forecast-view.ts b/src/analysis/forecast-view.ts
+index 35b259d..d73b1a2 100644
+--- a/src/analysis/forecast-view.ts
++++ b/src/analysis/forecast-view.ts
+@@ -1,4 +1,4 @@
+-import { isWinterTime, timeValue } from '../engine/time-labels';
++import { isWinterTime, timeColumnName, timeValue } from '../engine/time-labels';
+ import type { Volume } from '../engine/types';
+ 
+ /** Row identity already encodes coordinates. Constant-array lookup avoids
+@@ -20,7 +20,7 @@ export function forecastViewSQL(
+     y = `((cell_id // ${nx}) % ${ny})`,
+     t = `(cell_id // ${nx * ny})`;
+   const timeColumn = isWinterTime(volume.timeUnits)
+-    ? `NULL::DOUBLE AS forecast_hour, list_extract(${list(volume.times)}, ${t} + 1) AS winter`
++    ? `NULL::DOUBLE AS forecast_hour, list_extract(${list(volume.times)}, ${t} + 1) AS ${timeColumnName(volume.timeUnits)}`
+     : `list_extract(${list(volume.times.map((v) => timeValue(v, volume.timeUnits)))}, ${t} + 1) AS forecast_hour`;
+   const value = 'CASE WHEN isfinite(value) THEN value ELSE NULL END';
+ 
+diff --git a/src/analysis/runtime.ts b/src/analysis/runtime.ts
+index a741033..3e62e2b 100644
+--- a/src/analysis/runtime.ts
++++ b/src/analysis/runtime.ts
+@@ -11,6 +11,7 @@ import {
+ } from '@uwdata/mosaic-core';
+ import type { Table } from '@uwdata/flechette';
+ import { Query, sql, type FilterExpr } from '@uwdata/mosaic-sql';
++import { isQuarterTime } from '../engine/time-labels';
+ import type { Volume } from '../engine/types';
+ import { forecastViewSQL } from './forecast-view';
+ import type { AnalysisState } from './state';
+@@ -134,7 +135,11 @@ export class MatchClient extends MosaicClient {
+   query(filter?: FilterExpr | null) {
+     return Query.from('loaded_forecast')
+       .select('cell_id')
+-      .where(sql`value IS NOT NULL`, filter ?? []);
++      .where(
++        // Quarterly cubes keep land (missing) cells selectable, so a query can draw them.
++        isQuarterTime(this.runtime.volume.timeUnits) ? [] : sql`value IS NOT NULL`,
++        filter ?? [],
++      );
+   }
+ 
+   queryPending() {
+diff --git a/src/analysis/useAnalysis.ts b/src/analysis/useAnalysis.ts
+index 3e6bc7c..77ea440 100644
+--- a/src/analysis/useAnalysis.ts
++++ b/src/analysis/useAnalysis.ts
+@@ -1,4 +1,4 @@
+-import { isWinterTime } from '../engine/time-labels';
++import { timeColumnName } from '../engine/time-labels';
+ import { useEffect, useState, useRef, useMemo } from 'react';
+ import type { Volume } from '../engine/types';
+ import { createAnalysisState, updateFilters, useParamValue, applySQL } from './state';
+@@ -33,7 +33,7 @@ export function useAnalysis(volume: Volume | null, enabled: boolean) {
+ 
+       state.sqlDraft.update(
+         volume
+-          ? `SELECT cell_id, longitude, latitude, ${isWinterTime(volume.timeUnits) ? 'winter' : 'forecast_hour'}, value\nFROM loaded_forecast\nWHERE value > ${Number(((volume.min + volume.max) / 2).toPrecision(6))}`
++          ? `SELECT cell_id, longitude, latitude, ${timeColumnName(volume.timeUnits)}, value\nFROM loaded_forecast\nWHERE value > ${Number(((volume.min + volume.max) / 2).toPrecision(6))}`
+           : '',
+       );
+     }
+diff --git a/src/components/AnalysisControls.tsx b/src/components/AnalysisControls.tsx
+index 9239c6e..4c0c217 100644
+--- a/src/components/AnalysisControls.tsx
++++ b/src/components/AnalysisControls.tsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useRef, useState } from 'react';
+ import type { Volume } from '../engine/types';
+-import { isWinterTime, timeValue } from '../engine/time-labels';
++import { timeColumnName, timeRangeText, timeValue } from '../engine/time-labels';
+ import { readOnlyQuery, useParamValue, applySQL } from '../analysis/state';
+ import type { Analysis } from '../analysis/useAnalysis';
+ import { Button, Popover } from './ui/primitives';
+@@ -143,12 +143,12 @@ export function AnalysisControls({
+             <div className="query-reference">
+               <strong>Loaded region</strong>
+               <p>
+-                {first} to {last} {isWinterTime(volume.timeUnits) ? 'winters' : 'forecast hours'} ·{' '}
++                {timeRangeText(first, last, volume.timeUnits)} ·{' '}
+                 {unit}
+               </p>
+               <p>
+                 Columns: cell_id, longitude, latitude,{' '}
+-                {isWinterTime(volume.timeUnits) ? 'winter' : 'forecast_hour'}, value
++                {timeColumnName(volume.timeUnits)}, value
+                 {volume.variable === 'temperature_2m' ? ', temperature' : ''}.
+               </p>
+               <p>
+diff --git a/src/components/Cube.tsx b/src/components/Cube.tsx
+index aaf67f9..5414bf0 100644
+--- a/src/components/Cube.tsx
++++ b/src/components/Cube.tsx
+@@ -1,4 +1,4 @@
+-import { isWinterTime, timeValue, timeLabel } from '../engine/time-labels';
++import { isQuarterTime, isWinterTime, quarterLabel, timeValue, timeLabel } from '../engine/time-labels';
+ import { CubeToolbar, type CubeMode } from './CubeToolbar';
+ import { SliceExplorer } from './SliceExplorer';
+ import { PanHint } from './PanHint';
+@@ -499,7 +499,9 @@ export function Cube({
+       'Longitude',
+       'Latitude',
+       isWinterTime(volume.timeUnits)
+-        ? 'Winter'
++        ? isQuarterTime(volume.timeUnits)
++          ? 'Year'
++          : 'Winter'
+         : volume.timeUnits.includes('since ')
+           ? 'Elapsed time'
+           : 'Lead time',
+@@ -550,9 +552,11 @@ export function Cube({
+           position: position(fraction, 30),
+           text:
+             axis === 2
+-              ? isWinterTime(volume.timeUnits)
+-                ? String(number)
+-                : `${number} h`
++              ? isQuarterTime(volume.timeUnits)
++                ? quarterLabel(number)
++                : isWinterTime(volume.timeUnits)
++                  ? String(number)
++                  : `${number} h`
+               : degrees(number, axis === 0 ? 'E' : 'N', axis === 0 ? 'W' : 'S'),
+         });
+       }
+@@ -837,7 +841,7 @@ export function Cube({
+     >
+       <DeckGL
+         key={contextVersion}
+-        deviceProps={{ type: 'webgl', adapters: [webgl2Adapter] }}
++        deviceProps={{ type: 'webgl', adapters: [webgl2Adapter], webgl: { preserveDrawingBuffer: true } }}
+         views={cubeView}
+         viewState={{ ...camera, zoom: camera.zoom + entranceZoom }}
+         onViewStateChange={({ viewState }) =>
+diff --git a/src/engine/data.worker.ts b/src/engine/data.worker.ts
+index 4a96f5a..2093484 100644
+--- a/src/engine/data.worker.ts
++++ b/src/engine/data.worker.ts
+@@ -358,7 +358,9 @@ async function open(options: OpenRequest, id: number) {
+   metadata = {
+     url: options.url,
+     storeUrl: resolved.url,
+-    title: isSnowfallExample(options.url) ? snowfallExample.title : resolved.title,
++    title: isSnowfallExample(options.url)
++      ? snowfallExample.title
++      : String((await z.open(root, { kind: 'group' }).catch(() => null))?.attrs.title || resolved.title),
+     snapshot,
+     variables,
+     variable,
+diff --git a/src/engine/load-budget.ts b/src/engine/load-budget.ts
+index 5bb0180..57c000f 100644
+--- a/src/engine/load-budget.ts
++++ b/src/engine/load-budget.ts
+@@ -3,4 +3,4 @@ export const MAX_VOLUME_BYTES = 64 * 1024 * 1024;
+ export const MAX_SELECTION_CHUNKS = 66;
+ 
+ /** Maximum retained history for datasets without forecast initializations. */
+-export const RECENT_TIME_SAMPLES = 66;
++export const RECENT_TIME_SAMPLES = 128;
+diff --git a/src/engine/time-labels.ts b/src/engine/time-labels.ts
+index 684ef0e..43b22a7 100644
+--- a/src/engine/time-labels.ts
++++ b/src/engine/time-labels.ts
+@@ -1,10 +1,31 @@
+ import { unitSeconds } from './coordinates';
+ 
++/** Quarterly cubes store decimal years: Q1 = .00, Q2 = .25, Q3 = .50, Q4 = .75. */
++export const isQuarterTime = (units: string) => units === 'quarter year';
++
+ /** Calendar years are labels, not durations that can be converted to forecast hours. */
+-export const isWinterTime = (units: string) => units === 'winter year';
++export const isWinterTime = (units: string) => units === 'winter year' || isQuarterTime(units);
++
++export const quarterLabel = (value: number) => {
++  const year = Math.floor(value + 1e-6);
++
++  return `${year} Q${Math.round((value - year) * 4) + 1}`;
++};
++
++export const timeColumnName = (units: string) =>
++  isQuarterTime(units) ? 'year' : isWinterTime(units) ? 'winter' : 'forecast_hour';
++
++export const timeRangeText = (first: number, last: number, units: string) =>
++  isQuarterTime(units)
++    ? `${quarterLabel(first)} to ${quarterLabel(last)}, quarterly`
++    : `${first} to ${last} ${isWinterTime(units) ? 'winters' : 'forecast hours'}`;
+ 
+ export const timeValue = (value: number, units: string) =>
+   isWinterTime(units) ? value : (value * unitSeconds(units)) / 3600;
+ 
+ export const timeLabel = (value: number, units: string) =>
+-  isWinterTime(units) ? `Winter ${value}` : `+${timeValue(value, units)} h`;
++  isQuarterTime(units)
++    ? quarterLabel(value)
++    : isWinterTime(units)
++      ? `Winter ${value}`
++      : `+${timeValue(value, units)} h`;
+diff --git a/src/render/colors.ts b/src/render/colors.ts
+index ce862e6..3e0163a 100644
+--- a/src/render/colors.ts
++++ b/src/render/colors.ts
+@@ -1,4 +1,21 @@
+ export const palettes = {
++  anomaly: [
++    [33, 102, 172],
++    [103, 169, 207],
++    [209, 229, 240],
++    [247, 247, 247],
++    [253, 219, 199],
++    [239, 138, 98],
++    [178, 24, 43],
++  ],
++  kelp: [
++    [22, 46, 74],
++    [30, 84, 80],
++    [52, 120, 70],
++    [122, 166, 62],
++    [198, 206, 78],
++    [248, 238, 142],
++  ],
+   snowfall: [
+     [140, 81, 10],
+     [191, 129, 45],
+@@ -75,3 +92,10 @@ export function colorSprite() {
+ /** Build the CSS legend gradient from the same stops used by the volume renderer. */
+ export const gradient = (p: Palette) =>
+   `linear-gradient(90deg, ${palettes[p].map((c) => `rgb(${c.join(',')})`).join(',')})`;
++
++/** Fixed colours for the quarterly SST and kelp cube, so every view uses one scale. */
++export const quarterStyles: Record<string, { palette: Palette; range: [number, number] }> = {
++  sst_anomaly: { palette: 'anomaly', range: [-2.5, 2.5] },
++  sst_kelp: { palette: 'anomaly', range: [-2.5, 2.5] },
++  kelp_canopy: { palette: 'kelp', range: [0, 20] },
++};
+diff --git a/src/render/volume-shaders.ts b/src/render/volume-shaders.ts
+index 95409bd..42f6e9a 100644
+--- a/src/render/volume-shaders.ts
++++ b/src/render/volume-shaders.ts
+@@ -123,11 +123,13 @@ void main(){
+  float span=volume.valueRange.y-volume.valueRange.x;
+  float scaled=clamp((value-volume.valueRange.x)/(span==0.?1.:span),0.,1.);
+  fragColor=texture(paletteTexture,vec2(scaled,(volume.paletteIndex+.5)/float(textureSize(paletteTexture,0).y)));
++ // Quarterly SST and kelp cube: values of 100 and up are kelp canopy (100 + hectares), drawn green.
++ if(volume.paletteIndex<.5 && value>=100.){float k=clamp((value-100.)/15.,0.,1.);fragColor=vec4(mix(vec3(.55,.86,.45),vec3(.0,.36,.12),k),1.);}
+  DECKGL_FILTER_COLOR(fragColor,geometry);
+  if(picking.isActive<.5) {
+    fragColor.a=1.0;
+  }
+ 
+  if(picking.isActive>.5 && picking.isAttribute<.5){int n=(index.z*int(volume.counts.y)+index.y)*int(volume.counts.x)+index.x+1;fragColor.rgb=vec3(n%256,(n/256)%256,(n/65536)%256)/255.;}
+- else if(picking.isActive<.5 && missing){fragColor=vec4(0.,0.,0.,1.);}
++ else if(picking.isActive<.5 && missing){fragColor=vec4(.80,.78,.73,1.);}
+ }`;
+diff --git a/vite.config.ts b/vite.config.ts
+index 1ceee60..23bbb2a 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,4 +1,6 @@
+-import { defineConfig } from 'vite';
++import { mkdirSync, writeFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++import { defineConfig, type Plugin } from 'vite';
+ import react from '@vitejs/plugin-react';
+ import tailwind from '@tailwindcss/vite';
+ import wasm from 'vite-plugin-wasm';
+@@ -6,8 +8,31 @@ const headers = {
+   'Cross-Origin-Opener-Policy': 'same-origin',
+   'Cross-Origin-Embedder-Policy': 'credentialless',
+ };
++/** Local only: POST /__save_png?name=x.png writes the body to captures/ (canvas capture for a figure). */
++const savePng = (): Plugin => ({
++  name: 'save-png',
++  configureServer(server) {
++    server.middlewares.use('/__save_png', (req, res) => {
++      const name = new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? '';
++      if (req.method !== 'POST' || !/^[a-z0-9_-]+\.png$/.test(name)) {
++        res.statusCode = 400;
++        res.end('bad request');
++        return;
++      }
++      const chunks: Buffer[] = [];
++      req.on('data', (c: Buffer) => chunks.push(c));
++      req.on('end', () => {
++        const dir = resolve(__dirname, 'captures');
++        mkdirSync(dir, { recursive: true });
++        const body = Buffer.concat(chunks);
++        writeFileSync(resolve(dir, name), body);
++        res.end(`saved ${name} ${body.length} bytes`);
++      });
++    });
++  },
++});
+ export default defineConfig({
+-  plugins: [react(), tailwind(), wasm()],
++  plugins: [react(), tailwind(), wasm(), savePng()],
+   worker: { format: 'es', plugins: () => [wasm()] },
+   build: { target: 'esnext' },
+   server: { host: '127.0.0.1', headers },
