@@ -15,7 +15,29 @@ it never trained on.
 **Figure 1.** Kelp habitat cells (30 m) by role: the runs train on the west coast and are tested on the middle and
 far coasts. Land from Natural Earth.
 
+![Quarterly SST anomaly over the Santa Barbara Channel as a 3D cube with kelp cells in green: every quarter, then filtered to warm cells and kelp, next to Kelpwatch canopy on the three stretches](docs/figures/q3_sst_cube.png)
+
+**Figure 2.** Warm quarters and kelp canopy, 2002 Q3 to 2026 Q3, drawn with
+[zarr-sql-views](https://github.com/dzole0311/zarr-sql-views). (a) Quarterly SST anomaly (MUR) as a cube, one layer
+per quarter; kelp cells (Kelpwatch) are green and land is grey. (b) The same cube filtered in the browser with SQL to
+cells above +1 °C and kelp cells with at least 5 ha. The warm layers are 2014 to 2016, late 2018 and 2026; kelp
+columns run through the early years and thin out after 2014. (c) Kelpwatch canopy on the three stretches (12-month
+mean, stacked). Bands mark quarters whose Channel-mean anomaly is above +1 °C. Canopy is low in and after each warm
+period, and lowest in 2023, which had none. Q3 tests seasonal anomalies ([Q3](docs/q3.md)); the link is an
+association, not a cause.
+
+<details><summary>Animation: the cube built one quarter at a time</summary>
+
+![SST anomaly cube growing one quarter at a time from 2002 Q3 to 2026 Q3, kelp cells in green](docs/figures/q3_sst_cube.webp)
+
+</details>
+
+How it is made: [source](docs/figures/readme/source/q3_sst_cube/).
+
 ## Results so far
+
+<details>
+<summary>Questions and answers so far</summary>
 
 | Question | Answer so far |
 |---|---|
@@ -36,47 +58,35 @@ Every "error" in the table is a disagreement with Kelpwatch, which is why the di
 NAIP. In all three years NAIP shows kelp on most cells where only one map calls kelp, so most disagreements are
 canopy the other map misses (408 of 449 clear cells; exploratory).
 
+</details>
+
+<details>
+<summary>Result figures (Figures 3 to 6)</summary>
+
 ![Error matrices of the 2020, 2022 and 2024 NAIP censuses, and the accuracy difference of OlmoEarth and Kelpwatch as bounds](docs/figures/naip.png)
 
-**Figure 2.** (a to c) Every Q2 disagreement of 2020, 2022 and 2024 labeled on NAIP aerial imagery: rows are the map
+**Figure 3.** (a to c) Every Q2 disagreement of 2020, 2022 and 2024 labeled on NAIP aerial imagery: rows are the map
 pattern, columns the NAIP class, shading the map NAIP backs. (d) Accuracy of OlmoEarth minus Kelpwatch; each bar
 counts every unclear cell for one map, then the other.
 
 ![ROC curves of each run's confidence for its errors, and the share of errors found as cells are checked least confident first](docs/figures/confidence.png)
 
-**Figure 3.** Confidence finds the disagreements with Kelpwatch (five local runs, 2024 Q2). (a) ROC curves.
+**Figure 4.** Confidence finds the disagreements with Kelpwatch (five local runs, 2024 Q2). (a) ROC curves.
 (b) Errors found as cells are checked least confident first: the first 10% holds 80 to 99% of them. Against NAIP it
 does not (AUC 0.50 to 0.62 in 2024, 0.11 to 0.29 in 2022 and 0.44 to 0.53 in 2020; exploratory). The preregistered
 2020 test, comparing like with like, had too few errors per group to run.
 
 ![Far-coast F1 of every run by training labels, and precision against recall](docs/figures/models.png)
 
-**Figure 4.** Extra labels from either coast change far-coast scores little (2024 Q2). (a) F1 by training labels.
+**Figure 5.** Extra labels from either coast change far-coast scores little (2024 Q2). (a) F1 by training labels.
 (b) Precision against recall; grey lines are equal F1.
 
 ![F1 and precision by year, and the kelp area the runs call against Kelpwatch's, 2024 to 2026](docs/figures/years.png)
 
-**Figure 5.** By year (five local base runs; bars are the range). (a) F1 and precision. (b) Kelp area called over
+**Figure 6.** By year (five local base runs; bars are the range). (a) F1 and precision. (b) Kelp area called over
 Kelpwatch's: about 1.5 times in 2026, a low-kelp year.
 
-![Quarterly SST anomaly over the Santa Barbara Channel as a 3D cube with kelp cells in green: every quarter, then filtered to warm cells and kelp, next to Kelpwatch canopy on the three stretches](docs/figures/q3_sst_cube.png)
-
-**Figure 6.** Warm quarters and kelp canopy, 2002 Q3 to 2026 Q3, drawn with
-[zarr-sql-views](https://github.com/dzole0311/zarr-sql-views). (a) Quarterly SST anomaly (MUR) as a cube, one layer
-per quarter; kelp cells (Kelpwatch) are green and land is grey. (b) The same cube filtered in the browser with SQL to
-cells above +1 °C and kelp cells with at least 5 ha. The warm layers are 2014 to 2016, late 2018 and 2026; kelp
-columns run through the early years and thin out after 2014. (c) Kelpwatch canopy on the three stretches (12-month
-mean, stacked). Bands mark quarters whose Channel-mean anomaly is above +1 °C. Canopy is low in and after each warm
-period, and lowest in 2023, which had none. Q3 tests seasonal anomalies ([Q3](docs/q3.md)); the link is an
-association, not a cause.
-
-<details><summary>Animation: the cube built one quarter at a time</summary>
-
-![SST anomaly cube growing one quarter at a time from 2002 Q3 to 2026 Q3, kelp cells in green](docs/figures/q3_sst_cube.webp)
-
 </details>
-
-How it is made: [source](docs/figures/readme/source/q3_sst_cube/).
 
 Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](docs/q2c.md) ·
 [Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) ·
