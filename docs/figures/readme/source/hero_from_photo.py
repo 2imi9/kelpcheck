@@ -10,7 +10,7 @@ the glyphs follow the direction of whatever drifts under them, leaning the way t
 across the open water. Every moving term repeats a whole number of times per loop, so the last frame flows back into
 the first. With --title, a word is cut out of the field as in living-ascii's hero (full strength inside the letters,
 dimmed outside on the left); with --white it is set in white over the full-strength field instead (the README
-hero: KelpCheck on one line, centred, in solid white).
+hero: KelpCheck on one line, centred, in solid white). --field dims the kelp field toward black under the title.
 
 Source photo: aerial view of a Macrocystis kelp forest off Monterey, California, (c) Ralph Pace. It is not in git;
 pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one of the fonts named below.
@@ -18,7 +18,7 @@ pass its path. Needs numpy, scipy and Pillow (the project venv has them) and one
 Usage: hero_from_photo.py <photo> <out.webp> [--y0 200] [--still still.png] [--title kelp] [--caption "..."]
 The README hero, from the repository root (about a minute):
     .venv/bin/python docs/figures/readme/source/hero_from_photo.py data/raw/readme/kelp_monterey_ralph_pace.webp \
-        docs/figures/readme/hero.webp --title KelpCheck --white
+        docs/figures/readme/hero.webp --title KelpCheck --white --field 0.5
 """
 import argparse
 import math
@@ -180,6 +180,8 @@ def main():
     ap.add_argument("--caption", default="", help="a line of text under it (none by default)")
     ap.add_argument("--white", action="store_true", help="set the title in white over the field, not cut out")
     ap.add_argument("--opacity", type=float, default=1.0, help="opacity of the white title (1 = solid)")
+    ap.add_argument("--field", type=float, default=1.0, help="opacity of the kelp field over black, under the title "
+                    "(1 = full strength)")
     ap.add_argument("--quality", type=int, default=50, help="WebP quality")
     a = ap.parse_args()
     src = Image.open(a.photo).convert("RGB")
@@ -189,7 +191,7 @@ def main():
     gain, text = gain_and_text(a.title, a.caption, a.white, a.opacity)
     out = []
     for fr in frames(img):
-        im = Image.fromarray((np.clip(fr * gain, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
+        im = Image.fromarray((np.clip(fr * gain * a.field, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
         im.alpha_composite(text)
         out.append(im.convert("RGB"))
     if a.still:
