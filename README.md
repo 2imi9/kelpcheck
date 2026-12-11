@@ -18,13 +18,19 @@ far coasts. Land from Natural Earth.
 ![Quarterly SST anomaly over the Santa Barbara Channel as a 3D cube with kelp cells in green: every quarter, then filtered to warm cells and kelp, next to Kelpwatch canopy on the three stretches](docs/figures/q3_sst_cube.png)
 
 **Figure 2.** Warm quarters and kelp canopy, 2002 Q3 to 2026 Q3, drawn with
-[zarr-sql-views](https://github.com/dzole0311/zarr-sql-views). (a) Quarterly SST anomaly (MUR) as a cube, one layer
+[zarr-sql-views](https://github.com/dzole0311/zarr-sql-views).
+
+<details><summary>Figure 2 details</summary>
+
+(a) Quarterly SST anomaly (MUR) as a cube, one layer
 per quarter; kelp cells (Kelpwatch) are green and land is grey. (b) The same cube filtered in the browser with SQL to
 cells above +1 °C and kelp cells with at least 5 ha. The warm layers are 2014 to 2016, late 2018 and 2026; kelp
 columns run through the early years and thin out after 2014. (c) Kelpwatch canopy on the three stretches (12-month
 mean, stacked). Bands mark quarters whose Channel-mean anomaly is above +1 °C. Canopy is low in and after each warm
 period, and lowest in 2023, which had none. Q3 tests seasonal anomalies ([Q3](docs/q3.md)); the link is an
 association, not a cause.
+
+</details>
 
 <details><summary>Animation: the cube built one quarter at a time</summary>
 
@@ -34,12 +40,24 @@ association, not a cause.
 
 How it is made: [source](docs/figures/readme/source/q3_sst_cube/).
 
-## Results so far
+## Conclusions
+
+1. **Kelpwatch scores do not carry over to aerial imagery.** Landsat and a bigger encoder moved the Kelpwatch
+   score; neither brought the map clearly closer to NAIP.
+2. **Confidence finds disagreements, not errors.** AUC 0.93 to 0.99 against Kelpwatch, 0.50 to 0.62 against NAIP
+   (2024).
+3. **Neither map is better on aerial imagery.** OlmoEarth closer in 2020, Kelpwatch in 2022, no clear difference in
+   2024. Most disagreements are kelp the other map misses (408 of 449 cells).
+4. **Check with a random sample.** With 40 labels, a random sample found 2022's answer 97% of the time; the least sure cells
+   could not tell.
+5. **Warm water, less canopy.** On all three stretches, Spearman −0.37 to −0.50.
+
+Exploratory, not planned in advance: the NAIP numbers for confidence, the missed-kelp count and the label spending.
 
 <details>
-<summary>Questions and answers so far</summary>
+<summary>All questions and answers</summary>
 
-| Question | Answer so far |
+| Question | Answer |
 |---|---|
 | Q1: does it beat a simple index (KD, NDVI)? | Not shown against Kelpwatch; on NAIP 2020, KD closer where the two differ (preregistered) |
 | SKeMa: does it beat a kelp model trained elsewhere? | Middle coast yes, far coast no clear difference (exploratory) |
@@ -102,15 +120,6 @@ Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](
 | `hand_labels/` | Labeling page for the NAIP check |
 | `docs/` | The full record of each step, and the figures with their generators |
 | `legacy/2026-11/` | The old scripts exactly as they ran (git tag `ran-2026-11`) |
-
-## Next
-
-1. Write up the results ([outline](docs/outline.md)).
-2. Exploratory, noted before the NAIP key was read: reuse the hand labels, rotated and mirrored, as training data with a
-   new blind test set. The other idea, comparing each hand label with its chip's near-infrared minus red, is circular:
-   the labels were made by correcting a near-infrared-minus-red marking, which alone gives another class on 2 to 19% of
-   the disagreement chips per set ([hand labels](docs/hand_labels.md)).
-3. Decide whether to extend past 2024.
 
 ## Citing
 
