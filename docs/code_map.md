@@ -31,6 +31,9 @@ python -m kelp <command> --help
 | `seed-summary` | `kelp/seeds.py` | `scripts/18_seed_summary.py` (Q2c with seeds; moved for the Landsat plan) |
 | `landsat` | `kelp/landsat.py` | new: Landsat against Sentinel-2 ([`prereg_landsat.md`](../protocols/landsat/prereg_landsat.md)) |
 | `independent` | `kelp/independent.py` | new: Planet September maps and SBC LTER divers ([`prereg_independent_refs.md`](../protocols/independent_refs/prereg_independent_refs.md)) |
+| `benchmark` | `kelp/benchmark.py` | new: packages the random test sample ([`plan_random_test_sample.md`](../protocols/hand_labels/plan_random_test_sample.md), [results](random_test_sample.md)) |
+| `benchmark-score` | `kelp/benchmark_score.py` | new: scores the baselines on it ([`plan_random_test_sample_comparisons.md`](../protocols/hand_labels/plan_random_test_sample_comparisons.md)) |
+| `benchmark-model-score` | `kelp/benchmark_model_score.py` | new: scores the foundation models on it ([`plan_random_test_sample_models.md`](../protocols/hand_labels/plan_random_test_sample_models.md)) |
 
 What changed in each module: the path hacks and file-path imports became package imports (`kelp.baseline.index`
 is what the scripts loaded as `s20`, and so on), the main block became `main(argv)`, and the usage lines in the
