@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelp canopy check</title>
+<style>
+  :root { --bg: #161616; --panel: #222; --text: #e8e8e8; --muted: #9a9a9a; --accent: #ffe600; --kelp: #00e6ff;
+          --white: #ff50d8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 10px 16px 28px; }
+  h1 { font-size: 16px; margin: 2px 0 8px; }
+  .muted { color: var(--muted); }
+  .rules { margin: 0 0 8px; padding: 6px 12px; background: var(--panel); border-radius: 6px; }
+  .rules p { margin: 3px 0; }
+  .k { color: var(--kelp); font-weight: 600; }
+  .w { color: var(--white); font-weight: 600; }
+  .go { color: var(--accent); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .bar.center { justify-content: center; }
+  .bar.panel { padding: 6px 10px; background: var(--panel); border-radius: 6px; }
+  #where { font-weight: 600; }
+  #status { margin-left: auto; }
+  #picks { display: inline-flex; flex-wrap: wrap; gap: 3px; align-items: center; min-width: 20px; }
+  #picks span { display: inline-block; width: 16px; height: 16px; border: 1px solid #777; border-radius: 3px; }
+  .paint { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .paint figure { margin: 0; }
+  .paint canvas { display: block; background: #000; border-radius: 4px; touch-action: none; cursor: crosshair; }
+  .paint figcaption { font-size: 12px; text-align: center; margin-top: 2px; }
+  .over { display: none; background: #000; border-radius: 6px; overflow: hidden; }
+  .over img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  #readout { text-align: center; font-size: 15px; margin: 8px 0 0; min-height: 1.5em; }
+  #readout b { color: var(--accent); }
+  #sugline { text-align: center; font-size: 13px; min-height: 1.4em; }
+  input[type=range] { width: 160px; }
+  button { font: inherit; padding: 7px 11px; border-radius: 6px; border: 1px solid #444; background: #2b2b2b;
+           color: var(--text); cursor: pointer; }
+  button.on, button.call { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  button:disabled, input:disabled { opacity: .45; cursor: default; }
+  kbd { font: 12px ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid #555; border-radius: 4px;
+        margin-right: 6px; }
+  #note { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kelp canopy check <span class="muted">(prereg_hand_labels_2024.md with amendments 1 to 3)</span></h1>
+  <div class="rules">
+    <p id="loadHelp" class="go"><span id="loadWait"><b>Loading the chips</b> (a few seconds)...</span><span
+      id="loadHand" hidden><b>Not every chip loaded by itself.</b> Drag the <b>chips</b> folder from Finder (it is in
+      hand_labels) onto this page, or click a picture and choose all the files in hand_labels/chips (Cmd+A, then Open).
+      Until then those chips cannot be marked.</span></p>
+    <p>Click a pixel of floating canopy in either view. Every pixel in the yellow square (one 30 m cell, 50 &times; 50
+      pixels) whose color is close to a picked color turns <span class="k">cyan</span>; matches outside the square are
+      shown faintly and do not count. Click more canopy pixels to add colors, and move the tolerance to widen or narrow
+      the match. <span class="w">Pink</span> is white (glare, foam) and counts as neither canopy nor water.</p>
+    <p>Then press Enter. A chip with no canopy needs no click: just press Enter. Paint or erase to correct, or press X
+      when glare, surf, haze, a boat wake or an image seam hides the water. The class follows from the share of the
+      visible (not white) pixels: <b>Kelp</b> 20% or more, <b>No kelp</b> under 1%, <b>Little kelp</b> in between. More
+      than half white is Can't tell.</p>
+    <p class="muted">Picking a color or moving the tolerance redraws the marking and drops hand edits (U undoes). Labels
+      save in this browser as you go and can be changed until you save the file. After saving they are locked.</p>
+  </div>
+
+  <div id="empty" hidden>
+    <p>No chips found. Put the chips from AICR in <code>hand_labels/chips/</code> (with <code>index.js</code>) and
+      reload.</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="bar">
+      <span id="where"></span>
+      <button id="prev"><kbd>&larr;</kbd>Back</button>
+      <button id="next"><kbd>&rarr;</kbd>Next</button>
+      <button id="jump">First not done</button>
+      <button id="overBtn"><kbd>V</kbd>Whole chip</button>
+      <span id="status" class="muted"></span>
+    </div>
+    <div class="bar center panel">
+      <button id="loadBtn">Load chips</button>
+      <input type="file" id="files" accept=".png,image/png" multiple hidden>
+      <span>Picked</span><span id="picks"></span>
+      <span>Tolerance</span>
+      <button id="lower"><kbd>,</kbd>&minus;</button>
+      <input type="range" id="tol" min="4" max="120" step="2" aria-label="Color tolerance">
+      <button id="raise"><kbd>.</kbd>+</button>
+      <span id="tolv"></span>
+      <span id="loadNote" class="muted"></span>
+    </div>
+    <div class="paint" id="paint">
+      <figure><canvas id="cRgb"></canvas><figcaption class="muted">True color, 48 m across</figcaption></figure>
+      <figure><canvas id="cCir"></canvas><figcaption class="muted">Color infrared, 48 m across</figcaption></figure>
+    </div>
+    <div class="over" id="over"><img id="chip" alt="NAIP chip, 300 m"></div>
+    <div id="readout"></div>
+    <div id="sugline" class="muted"></div>
+    <div class="bar center">
+      <button id="pickBtn"><kbd>P</kbd>Pick color</button>
+      <button id="brushBtn"><kbd>B</kbd>Brush</button>
+      <button id="erase"><kbd>E</kbd>Eraser</button>
+      <button id="smaller"><kbd>[</kbd>Smaller</button>
+      <span id="brush" class="muted"></span>
+      <button id="larger"><kbd>]</kbd>Larger</button>
+      <button id="fill"><kbd>F</kbd>Fill square</button>
+      <button id="clear"><kbd>C</kbd>Clear</button>
+      <button id="undo"><kbd>U</kbd>Undo</button>
+      <button id="hide"><kbd>H</kbd>Hide marks</button>
+    </div>
+    <div class="bar center">
+      <button id="done"><kbd>Enter</kbd>Done, next chip</button>
+      <button id="cant"><kbd>X</kbd>Can't tell</button>
+    </div>
+    <div class="bar">
+      <button id="save" disabled>Save labels (CSV)</button>
+      <span id="note" class="muted"></span>
+    </div>
+  </div>
+</main>
+
+<script src="chips/index.js"></script>
+<script>
+(function () {
+  "use strict";
+  var CHIPS = window.CHIPS || [], SET = window.SET || "none";
+  // Chip layout from scripts/23_hand_label_sample.py: two 500 px panels (true color, then color infrared as
+  // near-infrared, red, green) 12 px apart, 0.6 m per pixel, the 30 m cell in pixels 225 to 274 of each panel,
+  // outlined one pixel outside.
+  var PX = 500, GAP = 12, C0 = 225, N = 50;
+  var M = 15, VIEW = N + 2 * M;            // each view shows the cell and 15 px (9 m) around it
+  // Amendment 3. A pixel's color: its red, green and blue display values (true color) and its near-infrared display
+  // value (the first channel of color infrared), 0 to 255 each. A cell pixel is marked canopy when it is not white
+  // and its color lies within the tolerance (straight-line distance over the four values) of a picked color.
+  var WHITE = 150;                         // white (amendment 2): red, green and blue display values all at least this
+  var TOL = [4, 120], TOL0 = 30, STEP = 2; // the tolerance's range, starting value and step
+  var RADII = [0, 1, 2, 3, 4, 6, 9];       // brush radius in pixels; 0 paints one pixel
+  var NAMES = { kelp: "Kelp", little: "Little kelp", none: "No kelp", cant: "Can't tell" };
+  var store = "kelp-hand-pick:" + SET;
+  // labels[id] = { mask: 2500 digits, 1 = canopy (never on a white pixel), row by row from the cell's north-west
+  //                corner; picks: the picked colors, [[red, green, blue, near-infrared], ...]; tol: the tolerance;
+  //                mark: "paint" (done) or "cant", absent while not done; t: when marked or last changed }
+  // info[id] = { px: the view's colors (VIEW x VIEW x 4); wv: the view's white pixels; w: the cell's white pixels },
+  //            for this tab only (the chips are loaded again each time the page is opened)
+  var state = { i: 0, labels: {}, locked: false, r: 2, tool: "pick", hide: false, over: false, tol: TOL0 };
+  var info = {};
+  var mask = new Uint8Array(N * N), near = new Uint8Array(VIEW * VIEW), undo = [], img = null, scale = 6, dpr = 1;
+  var hover = null, stroke = null, slide = null, stale = false, loading = false;
+  var views = [document.getElementById("cRgb"), document.getElementById("cCir")], OX = [0, PX + GAP];
+  var tolInput = document.getElementById("tol"), files = document.getElementById("files");
+
+  if (!CHIPS.length) { document.getElementById("empty").hidden = false; return; }
+  document.getElementById("app").hidden = false;
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(store) || "null");
+    if (saved && saved.labels) {
+      state.labels = saved.labels; state.locked = !!saved.locked; state.i = saved.i || 0;
+      if (typeof saved.r === "number") { state.r = saved.r; }
+      if (typeof saved.tol === "number") { state.tol = saved.tol; }
+    }
+  } catch (e) { /* storage unavailable: labels live only in this tab */ }
+
+  function persist() {
+    if (stale) { return; }   // another tab of this page holds newer labels: this tab writes nothing
+    try {
+      localStorage.setItem(store, JSON.stringify({ labels: state.labels, locked: state.locked, i: state.i, r: state.r,
+                                                   tol: state.tol }));
+    } catch (e) { note("This browser is not keeping labels between visits: save the file before closing the tab."); }
+  }
+  function note(t) { document.getElementById("note").textContent = t; }
+  function loadNote(t) { document.getElementById("loadNote").textContent = t; }
+  function toStr(m) { var s = ""; for (var j = 0; j < m.length; j++) { s += m[j] ? "1" : "0"; } return s; }
+  function toMask(s) {
+    var m = new Uint8Array(N * N);
+    if (typeof s === "string" && s.length === N * N && /^[01]+$/.test(s)) {
+      for (var j = 0; j < s.length; j++) { m[j] = s.charCodeAt(j) === 49 ? 1 : 0; }
+    }
+    return m;
+  }
+  function ones(m) { var n = 0; for (var j = 0; j < m.length; j++) { n += m[j]; } return n; }
+  function diff(a, b) { var n = 0; for (var j = 0; j < a.length; j++) { n += a[j] !== b[j] ? 1 : 0; } return n; }
+  function clamp(v, r) { return Math.max(r[0], Math.min(r[1], Math.round(v))); }
+  // The classes (amendment 2, kept by amendment 3), from the canopy pixels c and white pixels w of the cell, over the
+  // visible pixels.
+  function classOf(c, w) {
+    var v = N * N - w;
+    return 2 * v < N * N ? "cant" : 5 * c >= v ? "kelp" : 100 * c < v ? "none" : "little";
+  }
+  function wcount(id) { return info[id] ? ones(info[id].w) : 0; }
+  function labelOf(id) {
+    var lab = state.labels[id];
+    return lab.mark === "cant" ? "cant" : classOf(ones(toMask(lab.mask)), wcount(id));
+  }
+  function picksOf(lab) { return lab && Array.isArray(lab.picks) ? lab.picks : []; }
+  function tolOf(lab) { return lab && typeof lab.tol === "number" ? lab.tol : state.tol; }
+  function marked(id) { return !!(state.labels[id] && state.labels[id].mark); }
+  function count() { return CHIPS.filter(marked).length; }
+  function ready() { return !!info[CHIPS[state.i]] && !state.locked && !stale; }
+
+  function ring(r, c) {   // the yellow outline, one pixel outside the cell, in view pixels
+    var a = M - 1, b = M + N;
+    return ((r === a || r === b) && c >= a && c <= b) || ((c === a || c === b) && r >= a && r <= b);
+  }
+  function colorMark(id, picks, tol) {   // the color marking: view (VIEW x VIEW) and cell (N x N), 1 = within tol
+    var f = info[id], view = new Uint8Array(VIEW * VIEW), cell = new Uint8Array(N * N), t2 = tol * tol, j, p;
+    if (f && picks.length) {
+      for (j = 0; j < VIEW * VIEW; j++) {
+        if (f.wv[j] || ring(Math.floor(j / VIEW), j % VIEW)) { continue; }
+        var a = 4 * j;
+        for (p = 0; p < picks.length; p++) {
+          var q = picks[p], d0 = f.px[a] - q[0], d1 = f.px[a + 1] - q[1], d2 = f.px[a + 2] - q[2],
+              d3 = f.px[a + 3] - q[3];
+          if (d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3 <= t2) { view[j] = 1; break; }
+        }
+      }
+      for (var r = 0; r < N; r++) {
+        for (var c = 0; c < N; c++) { cell[r * N + c] = view[(r + M) * VIEW + c + M]; }
+      }
+    }
+    return { view: view, cell: cell };
+  }
+
+  function keep() {   // store the current chip's mask; a chip already marked stays marked, with a new time
+    var id = CHIPS[state.i], lab = state.labels[id] || {};
+    lab.mask = toStr(mask);
+    if (lab.mark) { lab.t = new Date().toISOString(); }
+    state.labels[id] = lab;
+    persist();
+  }
+  function snap() {
+    var lab = state.labels[CHIPS[state.i]];
+    return { mask: toStr(mask), picks: JSON.stringify(picksOf(lab)), tol: tolOf(lab) };
+  }
+  function same(a, b) { return a.mask === b.mask && a.picks === b.picks && a.tol === b.tol; }
+  function pushUndo(s) { undo.push(s); if (undo.length > 200) { undo.shift(); } }
+  function endSlide() {   // a slide of the tolerance becomes one undo step, however it ends
+    if (slide && ready() && !same(slide, snap())) { pushUndo(slide); keep(); }
+    slide = null;
+  }
+  function change(fn) {   // one undoable change (a pick, a new tolerance, fill, clear)
+    if (!ready()) { return; }
+    endSlide();
+    var before = snap();
+    fn();
+    if (!same(before, snap())) { pushUndo(before); keep(); }
+    render();
+  }
+  function undoOnce() {
+    if (!ready()) { return; }
+    endSlide();
+    if (!undo.length) { render(); return; }
+    var s = undo.pop(), id = CHIPS[state.i], lab = state.labels[id] || {};
+    mask = toMask(s.mask); lab.picks = JSON.parse(s.picks); lab.tol = s.tol;
+    state.labels[id] = lab;
+    keep(); render();
+  }
+
+  function recolor() {   // the current chip's marking from its picks and tolerance (replacing hand edits)
+    var id = CHIPS[state.i], lab = state.labels[id];
+    mask = colorMark(id, picksOf(lab), tolOf(lab)).cell;
+  }
+  function applyTol(v) {   // this chip's tolerance, also the starting one of chips not yet touched
+    var id = CHIPS[state.i], lab = state.labels[id] || {};
+    v = clamp(v, TOL);
+    lab.tol = v; lab.picks = picksOf(lab);
+    state.labels[id] = lab; state.tol = v;
+    if (lab.picks.length) { recolor(); }   // with no pick there is no color marking, and hand painting stays
+  }
+  function nudge(d) { change(function () { applyTol(tolOf(state.labels[CHIPS[state.i]]) + d); }); }
+  function pickAt(p) {   // add the color of the view pixel under the pointer (p: cell pixels, fractional)
+    var id = CHIPS[state.i], f = info[id], r = Math.floor(p[0]) + M, c = Math.floor(p[1]) + M;
+    if (r < 0 || c < 0 || r >= VIEW || c >= VIEW) { return; }
+    var j = r * VIEW + c;
+    if (ring(r, c)) { note("That is the yellow outline: click a canopy pixel."); return; }
+    if (f.wv[j]) { note("That pixel is white (glare or foam): click a canopy pixel."); return; }
+    var col = [f.px[4 * j], f.px[4 * j + 1], f.px[4 * j + 2], f.px[4 * j + 3]];
+    note("");
+    change(function () {
+      var lab = state.labels[id] || {}, ps = picksOf(lab).slice();
+      if (!ps.some(function (q) { return q[0] === col[0] && q[1] === col[1] && q[2] === col[2] && q[3] === col[3]; })) {
+        ps.push(col);
+      }
+      lab.picks = ps; lab.tol = tolOf(lab);
+      state.labels[id] = lab;
+      recolor();
+    });
+  }
+  function clearAll() {   // no picked color and nothing marked
+    change(function () {
+      var id = CHIPS[state.i], lab = state.labels[id] || {};
+      lab.picks = []; lab.tol = tolOf(lab);
+      state.labels[id] = lab;
+      mask = new Uint8Array(N * N);
+    });
+  }
+
+  function dab(fr, fc, v) {   // brush at a cell position (row, col; fractional), clipped to the cell, never on white
+    var r0 = Math.floor(fr), c0 = Math.floor(fc), R = RADII[state.r], lim = R * R + R, w = info[CHIPS[state.i]].w;
+    for (var dr = -R; dr <= R; dr++) {
+      for (var dc = -R; dc <= R; dc++) {
+        var rr = r0 + dr, cc = c0 + dc;
+        if (dr * dr + dc * dc <= lim && rr >= 0 && cc >= 0 && rr < N && cc < N && !w[rr * N + cc]) {
+          mask[rr * N + cc] = v;
+        }
+      }
+    }
+  }
+  function at(e, k) {   // pointer position in cell pixels (row, col; fractional; may fall outside the cell)
+    var b = views[k].getBoundingClientRect();
+    return [(e.clientY - b.top) / (b.height / VIEW) - M, (e.clientX - b.left) / (b.width / VIEW) - M];
+  }
+
+  views.forEach(function (cv, k) {
+    cv.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) { return; }
+      if (!ready()) { return; }   // not loaded (a click chooses the chip files, below), locked, or changed elsewhere
+      e.preventDefault();
+      endSlide();
+      var p = at(e, k);
+      hover = p;
+      if (state.tool === "pick") { pickAt(p); return; }
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* painting still works inside the view */ }
+      stroke = { k: k, v: state.tool === "erase" || e.shiftKey ? 0 : 1, last: p, before: snap() };
+      dab(p[0], p[1], stroke.v);
+      draw();
+    });
+    cv.addEventListener("click", function () {   // chips not loaded: a click on a picture chooses the chip files
+      if (!info[CHIPS[state.i]] && !stale && !loading) { pickFiles(); }
+    });
+    cv.addEventListener("pointermove", function (e) {
+      var p = at(e, k);
+      if (stroke && stroke.k === k) {   // fill in between pointer samples so fast strokes leave no gaps
+        var a = stroke.last, n = Math.ceil(Math.max(Math.abs(p[0] - a[0]), Math.abs(p[1] - a[1])) / 0.5);
+        for (var s = 1; s <= n; s++) { dab(a[0] + (p[0] - a[0]) * s / n, a[1] + (p[1] - a[1]) * s / n, stroke.v); }
+        stroke.last = p;
+      }
+      hover = p; draw();
+    });
+    function end() {
+      if (!stroke) { return; }
+      if (!same(stroke.before, snap())) { pushUndo(stroke.before); keep(); }
+      stroke = null; render();
+    }
+    cv.addEventListener("pointerup", end);
+    cv.addEventListener("pointercancel", end);
+    cv.addEventListener("lostpointercapture", end);
+    cv.addEventListener("pointerleave", function () { if (!stroke) { hover = null; draw(); } });
+  });
+
+  function draw() {
+    var S = VIEW * scale, f = info[CHIPS[state.i]];
+    views.forEach(function (cv, k) {
+      var g = cv.getContext("2d"), j, r, c;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = "#000"; g.fillRect(0, 0, S, S);
+      if (img) { g.drawImage(img, OX[k] + C0 - M, C0 - M, VIEW, VIEW, 0, 0, S, S); }
+      if (!state.hide) {
+        g.fillStyle = "rgba(0, 230, 255, 0.22)";   // color matches outside the cell: shown, not counted
+        for (j = 0; j < VIEW * VIEW; j++) {
+          r = Math.floor(j / VIEW); c = j % VIEW;
+          if (near[j] && (r < M || r >= M + N || c < M || c >= M + N)) { g.fillRect(c * scale, r * scale, scale, scale); }
+        }
+        if (f) {
+          g.fillStyle = "rgba(255, 80, 216, 0.55)";
+          for (j = 0; j < N * N; j++) {
+            if (f.w[j]) { g.fillRect((M + j % N) * scale, (M + Math.floor(j / N)) * scale, scale, scale); }
+          }
+        }
+        g.fillStyle = "rgba(0, 230, 255, 0.25)";
+        for (j = 0; j < N * N; j++) {
+          if (mask[j]) { g.fillRect((M + j % N) * scale, (M + Math.floor(j / N)) * scale, scale, scale); }
+        }
+        g.strokeStyle = "rgba(0, 240, 255, 0.95)"; g.lineWidth = 1; g.beginPath();
+        for (r = 0; r < N; r++) {
+          for (c = 0; c < N; c++) {
+            if (!mask[r * N + c]) { continue; }
+            var x = (M + c) * scale, y = (M + r) * scale, s = scale;
+            if (r === 0 || !mask[(r - 1) * N + c]) { g.moveTo(x, y + 0.5); g.lineTo(x + s, y + 0.5); }
+            if (r === N - 1 || !mask[(r + 1) * N + c]) { g.moveTo(x, y + s - 0.5); g.lineTo(x + s, y + s - 0.5); }
+            if (c === 0 || !mask[r * N + c - 1]) { g.moveTo(x + 0.5, y); g.lineTo(x + 0.5, y + s); }
+            if (c === N - 1 || !mask[r * N + c + 1]) { g.moveTo(x + s - 0.5, y); g.lineTo(x + s - 0.5, y + s); }
+          }
+        }
+        g.stroke();
+      }
+      if (hover && ready()) {
+        var hr = M + Math.floor(hover[0]), hc = M + Math.floor(hover[1]);
+        if (state.tool === "pick") {   // the pixel a click would pick, shown on both views
+          g.strokeStyle = "rgba(255, 230, 0, 0.95)";
+          g.strokeRect(hc * scale - 0.5, hr * scale - 0.5, scale + 1, scale + 1);
+        } else {   // the brush
+          g.strokeStyle = state.tool === "erase" ? "rgba(255, 120, 120, 0.95)" : "rgba(255, 255, 255, 0.95)";
+          g.beginPath();
+          g.arc((hc + 0.5) * scale, (hr + 0.5) * scale, (RADII[state.r] + 0.5) * scale, 0, 2 * Math.PI);
+          g.stroke();
+        }
+      }
+      cv.style.cursor = f ? "" : loading ? "progress" : "pointer";
+      if (!f) {   // this chip is not loaded, so nothing can be marked yet: say so, and how to load the chips
+        g.fillStyle = "rgba(0, 0, 0, 0.6)"; g.fillRect(0, 0, S, S);
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillStyle = "#ffe600"; g.font = "600 " + Math.round(S / 19) + "px -apple-system, sans-serif";
+        g.fillText(loading ? "Loading the chips..." : "Click here to load the chips", S / 2, S / 2 - S / 20);
+        if (!loading) {
+          g.fillStyle = "#e8e8e8"; g.font = Math.round(S / 25) + "px -apple-system, sans-serif";
+          g.fillText("or drop the chips folder on this page", S / 2, S / 2 + S / 20);
+        }
+      }
+    });
+  }
+
+  function render() {
+    var id = CHIPS[state.i], lab = state.labels[id], f = info[id], ps = picksOf(lab), tl = tolOf(lab);
+    var cm = colorMark(id, ps, tl);
+    near = cm.view;
+    var c = ones(mask), w = wcount(id), v = N * N - w, cls = NAMES[classOf(c, w)];
+    var have = CHIPS.filter(function (x) { return info[x]; }).length;
+    document.getElementById("loadHelp").hidden = have === CHIPS.length;
+    document.getElementById("loadWait").hidden = !loading;
+    document.getElementById("loadHand").hidden = loading;
+    document.getElementById("where").textContent = id + "  ·  " + (state.i + 1) + " of " + CHIPS.length;
+    document.getElementById("status").textContent = count() + " of " + CHIPS.length + " done" +
+      (state.locked ? "  ·  locked" : "") + (stale ? "  ·  changed in another tab: reload this tab" : "");
+    var body = "kelp " + c + " px of " + v + " visible (" + (v ? (100 * c / v).toFixed(1) : "0.0") + "%), white " + w + " px";
+    document.getElementById("readout").innerHTML =
+      !f ? (loading ? "<b>Loading the chips...</b>" :
+            state.locked ? "Labels saved and locked. To download them again, load the chips (click a picture)."
+                         : "<b>This chip is not loaded.</b> Click a picture, or drop the chips folder on this page.") :
+      lab && lab.mark === "cant" ? "Marked <b>Can't tell</b>  ·  " + body :
+      lab && lab.mark ? "Done: <b>" + cls + "</b>  ·  " + body :
+      body.charAt(0).toUpperCase() + body.slice(1) + ": <b>" + cls + "</b>  ·  not done yet";
+    var sl = "";
+    if (f) {
+      var hand = diff(mask, cm.cell);
+      sl = ps.length ? ps.length + (ps.length > 1 ? " picked colors mark " : " picked color marks ") + ones(cm.cell) +
+             " px at tolerance " + tl + (hand ? "; " + hand + " px changed by hand." : ".")
+                     : "No color picked: click a canopy pixel to mark every pixel of a color like it" +
+             (c ? "; " + c + " px painted by hand." : ".");
+    }
+    document.getElementById("sugline").textContent = sl;
+    var box = document.getElementById("picks");
+    box.innerHTML = "";
+    ps.forEach(function (q) {
+      var sw = document.createElement("span");
+      sw.style.background = "rgb(" + q[0] + "," + q[1] + "," + q[2] + ")";
+      sw.title = "red " + q[0] + ", green " + q[1] + ", blue " + q[2] + ", near-infrared " + q[3];
+      box.appendChild(sw);
+    });
+    if (!ps.length) { box.textContent = "none"; }
+    var lb = document.getElementById("loadBtn");
+    lb.classList.toggle("call", !f);
+    lb.textContent = have ? "Load chips again (" + have + " loaded)" : "Load chips";
+    tolInput.value = String(tl);
+    document.getElementById("tolv").textContent = String(tl);
+    document.getElementById("brush").textContent = "brush " + (2 * RADII[state.r] + 1) + " px";
+    function on(b, x) { document.getElementById(b).classList.toggle("on", x); }
+    on("pickBtn", state.tool === "pick"); on("brushBtn", state.tool === "brush"); on("erase", state.tool === "erase");
+    on("hide", state.hide); on("overBtn", state.over);
+    on("done", !!(lab && lab.mark === "paint")); on("cant", !!(lab && lab.mark === "cant"));
+    ["pickBtn", "brushBtn", "erase", "smaller", "larger", "fill", "clear", "done", "cant", "lower", "raise",
+     "tol"].forEach(function (b) { document.getElementById(b).disabled = !ready(); });
+    document.getElementById("undo").disabled = !ready() || !undo.length;
+    document.getElementById("prev").disabled = state.i === 0;
+    document.getElementById("next").disabled = state.i === CHIPS.length - 1;
+    var sv = document.getElementById("save");
+    sv.disabled = !state.locked && (count() < CHIPS.length || have < CHIPS.length);
+    sv.textContent = state.locked ? "Download the saved labels again" : "Save labels (CSV)";
+    document.getElementById("paint").style.display = state.over ? "none" : "flex";
+    document.getElementById("over").style.display = state.over ? "block" : "none";
+    if (!state.over) { draw(); }
+  }
+
+  function load() {
+    var id = CHIPS[state.i], src = "chips/" + id + ".png", im = new Image();
+    img = null;
+    im.onload = function () { if (CHIPS[state.i] === id) { img = im; render(); } };
+    im.onerror = function () { if (CHIPS[state.i] === id) { note("Could not load " + src + "."); } };
+    im.src = src;
+    document.getElementById("chip").src = src;
+    if (state.i + 1 < CHIPS.length) { new Image().src = "chips/" + CHIPS[state.i + 1] + ".png"; }
+  }
+  function go(i) {
+    endSlide();   // before leaving, so a pending slide is kept on the chip it was made on
+    state.i = Math.max(0, Math.min(CHIPS.length - 1, i));
+    var lab = state.labels[CHIPS[state.i]];
+    undo = []; stroke = null; hover = null; slide = null;
+    mask = toMask(lab && lab.mask);   // a chip not yet touched starts with nothing marked
+    persist(); load(); render();
+  }
+  function mark(kind) {
+    if (!ready()) {
+      if (!state.locked && !stale) {
+        note(loading ? "The chips are still loading (a few seconds)."
+                     : "Load the chips first: click a picture, or drop the chips folder here.");
+      }
+      return;
+    }
+    endSlide();
+    var id = CHIPS[state.i], lab = state.labels[id] || {};
+    lab.mask = toStr(mask); lab.picks = picksOf(lab); lab.tol = tolOf(lab);
+    lab.mark = kind; lab.t = new Date().toISOString();
+    state.labels[id] = lab;
+    persist();
+    if (count() === CHIPS.length) { note("Every chip is done. Check any you want, then save the file."); }
+    if (state.i < CHIPS.length - 1) { go(state.i + 1); } else { render(); }
+  }
+  function save() {   // once locked, this writes the same locked labels again (in case the first download failed)
+    if (stale || count() < CHIPS.length) { return; }
+    if (CHIPS.some(function (id) { return !info[id]; })) {
+      note("Load all the chips first (click a picture, or drop the chips folder here), then save.");
+      return;
+    }
+    var head = "id,label,kelp_px,white_px,picks,tolerance,color_px,changed_px,labeled_at,mask,white_mask";
+    var lines = [head].concat(CHIPS.map(function (id) {
+      var lab = state.labels[id], f = info[id], m = toMask(lab.mask), ps = picksOf(lab), tl = tolOf(lab);
+      var cm = colorMark(id, ps, tl).cell;
+      return [id, labelOf(id), ones(m), ones(f.w), ps.map(function (q) { return q.join(" "); }).join("|"), tl,
+              ones(cm), diff(m, cm), lab.t, toStr(m), toStr(f.w)].join(",");
+    }));
+    var blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "labels_" + SET + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    state.locked = true; persist(); render();
+    note("Saved as labels_" + SET + ".csv in your downloads. Labels are now locked; if no file appeared, " +
+         "download it again.");
+  }
+
+  // Reading the chips: the labeler gives the page the chip files, by choosing them or by dropping the chips folder on
+  // the page (a file the labeler gives can be read; a chip the page loads by itself cannot). For each chip, the colors
+  // and white pixels of the view around the cell.
+  function analyze(d) {
+    var W = 2 * PX + GAP, px = new Uint8Array(VIEW * VIEW * 4), wv = new Uint8Array(VIEW * VIEW);
+    var w = new Uint8Array(N * N), r, c, j;
+    for (r = 0; r < VIEW; r++) {
+      for (c = 0; c < VIEW; c++) {
+        var y = C0 - M + r, x = C0 - M + c, o = 4 * (y * W + x), ci = 4 * (y * W + PX + GAP + x);
+        j = r * VIEW + c;
+        px[4 * j] = d[o]; px[4 * j + 1] = d[o + 1]; px[4 * j + 2] = d[o + 2]; px[4 * j + 3] = d[ci];
+        wv[j] = Math.min(d[o], d[o + 1], d[o + 2]) >= WHITE ? 1 : 0;
+      }
+    }
+    for (r = 0; r < N; r++) {
+      for (c = 0; c < N; c++) { w[r * N + c] = wv[(r + M) * VIEW + c + M]; }
+    }
+    return { px: px, wv: wv, w: w };
+  }
+  function decode(f) {
+    function viaReader() {
+      return new Promise(function (ok, no) {
+        var r = new FileReader();
+        r.onload = function () { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = r.result; };
+        r.onerror = no; r.readAsDataURL(f);
+      });
+    }
+    if (!window.createImageBitmap) { return viaReader(); }
+    return createImageBitmap(f, { colorSpaceConversion: "none" }).catch(viaReader);
+  }
+  function readChips(items) {   // items: [{ id, blob: a function giving a promise of the chip's PNG file }], in turn
+    loading = true; render();
+    var bad = 0, got = {}, cv = document.createElement("canvas");
+    cv.width = 2 * PX + GAP; cv.height = PX;
+    var g = cv.getContext("2d", { willReadFrequently: true });
+    (function next(k) {
+      if (k >= items.length) { finish(); return; }
+      if (k % 10 === 0) { loadNote("Reading chip " + (k + 1) + " of " + items.length + "..."); }
+      var id = items[k].id, pr;
+      try { pr = items[k].blob().then(decode); } catch (err) { pr = Promise.reject(err); }
+      pr.then(function (im) {
+        if (im.width !== cv.width || im.height !== cv.height) { bad++; return; }
+        g.clearRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
+        got[id] = analyze(g.getImageData(0, 0, cv.width, cv.height).data);
+        if (im.close) { im.close(); }
+      }).catch(function () { bad++; }).then(function () { setTimeout(function () { next(k + 1); }, 0); });
+    })(0);
+    function finish() {
+      loading = false;
+      Object.keys(got).forEach(function (id) { info[id] = got[id]; });
+      var have = CHIPS.filter(function (id) { return info[id]; }).length;
+      loadNote("Loaded " + have + " of " + CHIPS.length + " chips (for this tab only)" +
+               (bad ? "; " + bad + " could not be read." : "."));
+      render();
+    }
+  }
+  function loadFiles(all) {   // the chip files the labeler chose or dropped
+    if (loading) { return; }
+    var want = {};
+    CHIPS.forEach(function (id) { want[id + ".png"] = id; });
+    var list = all.filter(function (f) { return f && want[f.name]; });
+    if (!list.length) { loadNote("None of these files is a chip of this set: use the chips folder in hand_labels."); return; }
+    readChips(list.map(function (f) { return { id: want[f.name], blob: function () { return Promise.resolve(f); } }; }));
+  }
+  // The page also reads the chips by itself: chips/data/<id>.js holds the bytes of chips/<id>.png as base64 and hands
+  // them to chipData. These files were made from the PNG files on the Mac after amendment 3 was frozen, because the
+  // labeler could not get the chips loaded by hand; a script the page loads can be read, a picture it loads cannot.
+  function fromData(id) {
+    return new Promise(function (ok, no) {
+      var s = document.createElement("script"), b64 = null;
+      window.chipData = function (x, d) { if (x === id && typeof d === "string") { b64 = d; } };
+      s.onload = function () { s.remove(); if (b64 === null) { no(new Error(id)); } else { ok(b64); } };
+      s.onerror = function () { s.remove(); no(new Error(id)); };
+      s.src = "chips/data/" + id + ".js";
+      document.head.appendChild(s);
+    }).then(function (b64) {
+      var bin = atob(b64), u = new Uint8Array(bin.length);
+      for (var j = 0; j < bin.length; j++) { u[j] = bin.charCodeAt(j); }
+      return new Blob([u], { type: "image/png" });
+    });
+  }
+  function pickFiles() { files.value = ""; files.click(); }
+  files.addEventListener("change", function () { loadFiles(Array.prototype.slice.call(files.files || [])); });
+  function dropped(dt) {   // the files of a drop: those in a dropped folder (and a few folders down), or the files
+    var ents = [], plain = Array.prototype.slice.call(dt.files || []);
+    Array.prototype.forEach.call(dt.items || [], function (it) {   // entries must be taken during the drop itself
+      var en = it.kind === "file" && it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
+      if (en) { ents.push(en); }
+    });
+    if (!ents.some(function (en) { return en.isDirectory; })) { return Promise.resolve(plain); }
+    function walk(en, depth) {
+      if (en.isFile) { return new Promise(function (ok) { en.file(ok, function () { ok(null); }); }); }
+      if (!en.isDirectory || depth > 3) { return Promise.resolve([]); }
+      return new Promise(function (ok) {
+        var rd = en.createReader(), kids = [];
+        (function more() {   // a folder's entries come in batches; an empty batch is the end
+          rd.readEntries(function (b) {
+            if (b.length) { kids = kids.concat(Array.prototype.slice.call(b)); more(); return; }
+            Promise.all(kids.map(function (x) { return walk(x, depth + 1); })).then(ok);
+          }, function () { ok([]); });
+        })();
+      });
+    }
+    function flat(a) {
+      return a.reduce(function (o, x) { return o.concat(Array.isArray(x) ? flat(x) : x ? [x] : []); }, []);
+    }
+    return Promise.all(ents.map(function (en) { return walk(en, 0); })).then(flat);
+  }
+  ["dragenter", "dragover"].forEach(function (t) {
+    document.addEventListener(t, function (e) {   // without this the browser would open a dropped file in the tab
+      e.preventDefault();
+      if (e.dataTransfer) { e.dataTransfer.dropEffect = "copy"; }
+    });
+  });
+  document.addEventListener("drop", function (e) {
+    e.preventDefault();
+    if (!e.dataTransfer || loading) { return; }
+    loadNote("Reading the dropped files...");
+    dropped(e.dataTransfer).then(loadFiles, function () {
+      loadNote("Could not read the drop: click a picture and choose the files instead.");
+    });
+  });
+
+  function click(b, fn) {
+    document.getElementById(b).addEventListener("click", function (e) { e.currentTarget.blur(); fn(); });
+  }
+  function setR(r) { state.r = Math.max(0, Math.min(RADII.length - 1, r)); persist(); render(); }
+  function setTool(t) { state.tool = t; render(); }
+  function first() { var j = CHIPS.findIndex(function (id) { return !marked(id); }); go(j < 0 ? state.i : j); }
+  click("prev", function () { go(state.i - 1); });
+  click("next", function () { go(state.i + 1); });
+  click("jump", first);
+  click("overBtn", function () { state.over = !state.over; render(); });
+  click("loadBtn", pickFiles);
+  click("lower", function () { nudge(-STEP); });
+  click("raise", function () { nudge(STEP); });
+  click("pickBtn", function () { setTool("pick"); });
+  click("brushBtn", function () { setTool("brush"); });
+  click("erase", function () { setTool(state.tool === "erase" ? "brush" : "erase"); });
+  click("smaller", function () { setR(state.r - 1); });
+  click("larger", function () { setR(state.r + 1); });
+  click("fill", function () { change(function () { var w = info[CHIPS[state.i]].w; for (var j = 0; j < N * N; j++) { mask[j] = w[j] ? 0 : 1; } }); });
+  click("clear", clearAll);
+  click("undo", undoOnce);
+  click("hide", function () { state.hide = !state.hide; render(); });
+  click("done", function () { mark("paint"); });
+  click("cant", function () { mark("cant"); });
+  click("save", save);
+  tolInput.addEventListener("input", function () {   // live while sliding; one undo step when released
+    if (!ready()) { return; }
+    if (!slide) { slide = snap(); }
+    applyTol(parseFloat(tolInput.value)); render();
+  });
+  // A click on the slider that moves nothing fires no "change", so releasing the pointer or leaving the slider also
+  // ends the slide and hands the keys back to the page.
+  tolInput.addEventListener("change", function () { endSlide(); tolInput.blur(); render(); });
+  tolInput.addEventListener("pointerup", function () { endSlide(); tolInput.blur(); render(); });
+  tolInput.addEventListener("blur", function () { endSlide(); render(); });
+  window.addEventListener("storage", function (e) {   // another tab of this page wrote the labels
+    if (e.key !== null && e.key !== store) { return; }
+    var s = null;
+    try { s = e.key === store ? JSON.parse(e.newValue || "null") : null; } catch (err) { s = null; }
+    if (!stale && s && s.labels && typeof s.labels === "object" && (s.locked || !state.locked)) {
+      // take the other tab's labels, the newest; nothing to do when only its place, brush or tolerance changed
+      if (JSON.stringify(s.labels) === JSON.stringify(state.labels) && !!s.locked === state.locked) { return; }
+      state.labels = s.labels; state.locked = !!s.locked;
+      if (typeof s.tol === "number") { state.tol = s.tol; }
+      var lab = state.labels[CHIPS[state.i]];
+      mask = toMask(lab && lab.mask); undo = []; slide = null; stroke = null;
+      note("The labels were changed in another tab of this page; this tab now has them.");
+      render();
+      return;
+    }
+    stale = true; slide = null; stroke = null;   // cleared, unreadable or unlocked elsewhere: keep nothing until reload
+    note("The labels were changed in another tab of this page. Reload this tab (Cmd+R) before going on; until then " +
+         "it keeps nothing.");
+    render();
+  });
+  var SLIDER_KEYS = { ArrowUp: 1, ArrowDown: 1, Home: 1, End: 1, PageUp: 1, PageDown: 1 };
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (e.target === tolInput) {   // the slider keeps its up/down keys; every other key goes back to the page
+      if (SLIDER_KEYS[k]) { return; }
+      if (k === "ArrowLeft" || k === "ArrowRight") { e.preventDefault(); }
+      tolInput.blur();
+    }
+    if ((e.metaKey || e.ctrlKey) && (k === "z" || k === "Z")) { e.preventDefault(); undoOnce(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey) { return; }
+    if (e.repeat && "[],.".indexOf(k) < 0) { return; }   // holding a key marks or moves one chip only
+    if (k === "Enter") { e.preventDefault(); mark("paint"); }
+    else if (k === "x" || k === "X") { mark("cant"); }
+    else if (k === "ArrowLeft") { go(state.i - 1); }
+    else if (k === "ArrowRight") { go(state.i + 1); }
+    else if (k === "[") { setR(state.r - 1); }
+    else if (k === "]") { setR(state.r + 1); }
+    else if (k === ",") { nudge(-STEP); }
+    else if (k === ".") { nudge(STEP); }
+    else if (k === "p" || k === "P") { setTool("pick"); }
+    else if (k === "b" || k === "B") { setTool("brush"); }
+    else if (k === "e" || k === "E") { setTool(state.tool === "erase" ? "brush" : "erase"); }
+    else if (k === "f" || k === "F") { document.getElementById("fill").click(); }
+    else if (k === "c" || k === "C") { clearAll(); }
+    else if (k === "u" || k === "U") { undoOnce(); }
+    else if (k === "h" || k === "H") { state.hide = !state.hide; render(); }
+    else if (k === "v" || k === "V") { state.over = !state.over; render(); }
+  });
+
+  function size() {   // the largest whole scale at which both views and the buttons fit the window
+    var w = (Math.min(window.innerWidth, 1180) - 44) / 2, h = window.innerHeight - 470;
+    scale = Math.max(3, Math.min(8, Math.floor(Math.min(w, h) / VIEW)));
+    dpr = window.devicePixelRatio || 1;
+    var S = VIEW * scale;
+    views.forEach(function (cv) {
+      cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+      cv.style.width = S + "px"; cv.style.height = S + "px";
+    });
+  }
+  window.addEventListener("resize", function () { size(); render(); });
+  size(); go(state.i);
+  readChips(CHIPS.map(function (id) { return { id: id, blob: function () { return fromData(id); } }; }));
+})();
+</script>
+</body>
+</html>
