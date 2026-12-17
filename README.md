@@ -108,7 +108,7 @@ Kelpwatch's: about 1.5 times in 2026, a low-kelp year.
 
 Details: [pipeline](docs/pipeline.md) · [Studio runs](docs/studio.md) · [Q2c](docs/q2c.md) ·
 [Q1 and Q2b](docs/q1_q2b.md) · [Q3](docs/q3.md) · [hand labels](docs/hand_labels.md) ·
-[independent references](docs/independent_refs.md) · [AVIRIS-NG](docs/aviris.md) · [Landsat](docs/landsat.md) · [model size](docs/model_size.md) · [spending labels](docs/label_budget.md) · [other checks](docs/notes.md)
+[independent references](docs/independent_refs.md) · [AVIRIS-NG](docs/aviris.md) · [Landsat](docs/landsat.md) · [model size](docs/model_size.md) · [random test sample](docs/random_test_sample.md) · [spending labels](docs/label_budget.md) · [other checks](docs/notes.md)
 
 ## Layout
 
