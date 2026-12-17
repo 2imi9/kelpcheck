@@ -39,6 +39,7 @@ COMMANDS = {
     "naip-random-sample": ("kelp.handlabels.naip_random_sample", [], "exploratory (exploratory_random_sample.md)"),
     "naip-random-estimate": ("kelp.handlabels.naip_random_estimate", [], "exploratory (exploratory_random_sample.md)"),
     "random-test-sample": ("kelp.handlabels.random_test_sample", [], "new (plan_random_test_sample.md)"),
+    "benchmark": ("kelp.benchmark", [], "new (plan_random_test_sample.md, step 5)"),
     "label-budget": ("kelp.handlabels.label_budget", [], "exploratory (exploratory_label_budget.md)"),
     "label-budget-weighted": ("kelp.handlabels.label_budget_weighted", [],
                               "exploratory (exploratory_label_budget_weighted.md)"),
