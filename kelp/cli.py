@@ -41,6 +41,7 @@ COMMANDS = {
     "random-test-sample": ("kelp.handlabels.random_test_sample", [], "new (plan_random_test_sample.md)"),
     "benchmark": ("kelp.benchmark", [], "new (plan_random_test_sample.md, step 5)"),
     "benchmark-score": ("kelp.benchmark_score", [], "new (plan_random_test_sample_comparisons.md)"),
+    "benchmark-model-score": ("kelp.benchmark_model_score", [], "new (plan_random_test_sample_models.md)"),
     "label-budget": ("kelp.handlabels.label_budget", [], "exploratory (exploratory_label_budget.md)"),
     "label-budget-weighted": ("kelp.handlabels.label_budget_weighted", [],
                               "exploratory (exploratory_label_budget_weighted.md)"),
