@@ -168,6 +168,34 @@ Scored against Kelpwatch only, on 153,398 pixels from 2016 to 2024. No compariso
 
 </details>
 
+<details>
+<summary>A check with the scoring tool's own command</summary>
+
+The scores above come from our own script, which calls the tool's parts and saves every prediction. As a check, the
+tool's own command (`geo-eval-harness run`) was run on the same data with the same settings. Its mean mIoU over three
+seeds is given first, ours second.
+
+| Run | Training coast | New coasts, Kelpwatch | New coasts, hand labels |
+|---|---|---|---|
+| OlmoEarth v1.2 Tiny, 40 m | 0.937, 0.931 | 0.921, 0.924 | 0.646, 0.653 |
+| OlmoEarth v1.2 Base, 40 m | 0.941, 0.944 | 0.924, 0.918 | 0.656, 0.658 |
+| DOFA Base, 40 m | 0.926, 0.927 | 0.849, 0.867 | 0.576, 0.611 |
+| ResNet-50 ImageNet, 40 m | 0.861, 0.861 | 0.668, 0.701 | 0.516, 0.535 |
+| OlmoEarth v1.2 Tiny, preset size | 0.899, 0.902 | 0.895, 0.896 | 0.647, 0.649 |
+| OlmoEarth v1.2 Base, preset size | 0.908, 0.912 | 0.886, 0.893 | 0.652, 0.661 |
+| DOFA Base, preset size | 0.892, 0.895 | 0.826, 0.831 | 0.579, 0.583 |
+| TerraFM Base, preset size | 0.882, 0.882 | 0.844, 0.849 | 0.700, 0.698 |
+
+- Twenty of the 24 pairs differ by less than 0.01. The largest gaps are for DOFA Base at 40 m and the ResNet-50, whose
+  seeds also vary most.
+- The pattern is the same. By the command's scores, OlmoEarth Tiny and Base lead NDVI against Kelpwatch (+0.069 and
+  +0.072) and not against the hand labels (-0.028 and -0.018). These are plain differences with no interval.
+- The two runs do not train the same heads, so this shows that the mean scores agree, not that each pixel does.
+- The command cannot try several learning rates with this head, so each seed used the rate our run kept. It also cannot
+  run TerraFM at 40 m.
+
+</details>
+
 ## Limits
 
 - "No clear difference" does not mean equal. The hand labels cover 80 blocks, so a small difference can go unseen.
@@ -186,5 +214,6 @@ Scored against Kelpwatch only, on 153,398 pixels from 2016 to 2024. No compariso
 | Score the baselines and the fine-tuned maps | `kelp/benchmark_score.py`, job 2242391 | `2026-12-17_benchmark_baselines/kelp_benchmark_scores/` |
 | Train the heads and save the predictions | `cluster/benchmark_models.py`, job 2243089 (6 min 39 s on one GPU) | `2026-12-17_benchmark_models/kelp_benchmark_predictions/` |
 | Score the models | `kelp/benchmark_model_score.py`, job 2243090 | `2026-12-17_benchmark_models/kelp_benchmark_model_scores/` |
+| Check with the tool's own command | `cluster/slurm/benchmark_harness_check.sbatch`, job 2247818 (14 min on one GPU) | `2026-12-18_benchmark_harness_check/` |
 
 The label files are `hand_labels/naip2024_test/`, `naip2022_test/` and `naip2020_test/`.
