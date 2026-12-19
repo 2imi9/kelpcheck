@@ -133,6 +133,10 @@ The code is under the MIT license ([`LICENSE`](LICENSE)). The hand labels are un
 dataset [`2imi9/kelpcheck-hand-labels`](https://huggingface.co/datasets/2imi9/kelpcheck-hand-labels); its NAIP chips
 are USDA imagery in the public domain.
 
+The benchmark files of the [random test sample](docs/random_test_sample.md) are in the dataset
+[`2imi9/kelpcheck-benchmark`](https://huggingface.co/datasets/2imi9/kelpcheck-benchmark): labels and tables under
+CC BY 4.0, with Sentinel-2 windows that contain modified Copernicus Sentinel data.
+
 <details>
 <summary>Frozen files and their SHA-256</summary>
 
