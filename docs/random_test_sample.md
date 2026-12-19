@@ -75,6 +75,11 @@ In the row "Kelpwatch itself", cells where Kelpwatch shows canopy between 0 and 
 (3,142 pixels), Kelpwatch scores 0.753 against the hand labels and finds 66% of the hand-labeled kelp. On the same
 pixels NDVI scores 0.733 and the four foundation models 0.673 to 0.725. No interval was planned for these.
 
+Last year's map is scored on 276,452 Kelpwatch pixels, not 276,506. The other 54 had no value the year before.
+
+The plans also name a model trained on labels made from NAIP, to be scored on 2024 only. No such model has been
+trained, so none is scored here.
+
 <details>
 <summary>Seed range, kelp F1 and the plain baselines</summary>
 
@@ -105,8 +110,58 @@ Kelp F1 against the hand labels under the other two readings of unclear cells:
 | KD cutoff | 0.518 | 0.704 |
 | NDVI cutoff | 0.539 | 0.717 |
 | Last year's Kelpwatch | 0.359 | 0.454 |
+| Kelpwatch itself | 0.479 | 0.669 |
+
+Kelpwatch itself has kelp F1 0.678 with unclear cells ignored. Its mIoU is 0.432 with unclear cells as kelp and 0.653
+with unclear cells as none.
+
+The models at their preset feature size, unclear cells ignored:
+
+| Model, 80 to 91 m | Kelpwatch, mIoU | Kelp F1 | Hand labels, mIoU | Kelp F1 |
+|---|---|---|---|---|
+| OlmoEarth v1.2 Tiny | 0.896 (0.887 to 0.901) | 0.908 | 0.649 (0.620 to 0.669) | 0.704 |
+| OlmoEarth v1.2 Base | 0.893 (0.889 to 0.895) | 0.906 | 0.661 (0.650 to 0.679) | 0.718 |
+| TerraFM Base | 0.849 (0.844 to 0.858) | 0.865 | 0.698 (0.689 to 0.711) | 0.762 |
+| DOFA Base | 0.831 (0.820 to 0.837) | 0.841 | 0.583 (0.568 to 0.598) | 0.620 |
 
 No resample had to be drawn again in any comparison.
+
+</details>
+
+<details>
+<summary>Kelp precision and recall three ways, and the class averages</summary>
+
+Precision and recall of the kelp class against the hand labels, as fractions. Each cell gives three values: unclear
+cells ignored, counted as kelp, counted as none.
+
+| Map | Precision | Recall |
+|---|---|---|
+| OlmoEarth v1.2 Tiny | 0.988, 0.989, 0.928 | 0.555, 0.351, 0.555 |
+| OlmoEarth v1.2 Base | 0.995, 0.995, 0.922 | 0.559, 0.358, 0.559 |
+| TerraFM Base | 0.993, 0.994, 0.934 | 0.564, 0.356, 0.564 |
+| DOFA Base | 0.974, 0.976, 0.908 | 0.499, 0.318, 0.499 |
+| ResNet-50 ImageNet | 0.959, 0.965, 0.821 | 0.388, 0.270, 0.388 |
+| OlmoEarth v1.2 Tiny, preset size | 0.998, 0.999, 0.926 | 0.544, 0.348, 0.544 |
+| OlmoEarth v1.2 Base, preset size | 0.995, 0.996, 0.902 | 0.562, 0.369, 0.562 |
+| TerraFM Base, preset size | 0.982, 0.984, 0.896 | 0.622, 0.405, 0.622 |
+| DOFA Base, preset size | 0.989, 0.990, 0.932 | 0.452, 0.285, 0.452 |
+| KD cutoff | 0.996, 0.997, 0.947 | 0.560, 0.350, 0.560 |
+| NDVI cutoff | 0.991, 0.991, 0.928 | 0.584, 0.370, 0.584 |
+| Last year's Kelpwatch | 0.897, 0.910, 0.776 | 0.321, 0.224, 0.321 |
+| Kelpwatch itself | 1.000, 1.000, 0.965 | 0.512, 0.315, 0.512 |
+
+F1, precision and recall averaged over the two classes, in that order. Unclear cells are ignored.
+
+| Map, 40 m | Against Kelpwatch | Against the hand labels |
+|---|---|---|
+| OlmoEarth v1.2 Tiny | 0.960, 0.964, 0.956 | 0.786, 0.873, 0.775 |
+| OlmoEarth v1.2 Base | 0.956, 0.958, 0.955 | 0.789, 0.877, 0.778 |
+| TerraFM Base | 0.951, 0.954, 0.948 | 0.792, 0.878, 0.781 |
+| DOFA Base | 0.927, 0.944, 0.911 | 0.752, 0.855, 0.745 |
+| ResNet-50 ImageNet | 0.809, 0.865, 0.778 | 0.682, 0.827, 0.688 |
+| KD cutoff | 0.941, 0.941, 0.941 | 0.791, 0.879, 0.779 |
+| NDVI cutoff | 0.918, 0.911, 0.925 | 0.802, 0.881, 0.790 |
+| Last year's Kelpwatch | 0.723, 0.788, 0.693 | 0.632, 0.782, 0.647 |
 
 </details>
 
@@ -172,6 +227,15 @@ ResNet-50 and DOFA at its preset size show no clear difference.
 
 The ResNet-50's interval includes zero when unclear cells count as none (-0.001 to 0.095).
 
+| Map minus last year's map, preset size | Against Kelpwatch | Against the hand labels |
+|---|---|---|
+| OlmoEarth v1.2 Tiny | **+0.292** (0.250 to 0.329) | **+0.166** (0.094 to 0.221) |
+| OlmoEarth v1.2 Base | **+0.290** (0.249 to 0.324) | **+0.178** (0.102 to 0.236) |
+| TerraFM Base | **+0.246** (0.195 to 0.288) | **+0.216** (0.135 to 0.277) |
+| DOFA Base | **+0.228** (0.191 to 0.259) | +0.100 (0.024 to 0.161) |
+
+DOFA's interval includes zero when unclear cells count as kelp (-0.001 to 0.093).
+
 **OlmoEarth v1.2 Tiny minus another model, 40 m:**
 
 | Other model | Against Kelpwatch | Against the hand labels |
@@ -190,7 +254,8 @@ The last line is not a clear difference, because the interval includes zero when
 <summary>The earlier OlmoEarth Tiny maps, fine-tuned</summary>
 
 Five OlmoEarth v1.2 Tiny maps from the earlier runs, whose encoder was fine-tuned, were scored first by the same rules.
-They show the same pattern, so it is not only a result of freezing the model. Their change of reference was not tested.
+They too lead NDVI clearly against Kelpwatch and not against the hand labels. Their change of reference was not tested,
+so this does not show that the two leads differ.
 
 | Difference in mIoU | Against Kelpwatch | Against the hand labels |
 |---|---|---|
@@ -199,7 +264,8 @@ They show the same pattern, so it is not only a result of freezing the model. Th
 | Fine-tuned Tiny minus last year's map | **+0.321** (0.284 to 0.357) | **+0.192** (0.115 to 0.258) |
 | NDVI minus last year's map | **+0.249** (0.195 to 0.292) | **+0.192** (0.128 to 0.242) |
 
-Their mIoU is 0.925 against Kelpwatch and 0.675 against the hand labels.
+Their mIoU is 0.925 against Kelpwatch (seeds 0.920 to 0.929, kelp F1 0.935) and 0.675 against the hand labels (0.665
+to 0.689, kelp F1 0.736).
 
 </details>
 
