@@ -6,19 +6,21 @@ NDVI cutoff on two coasts they never saw.
 - **Against Kelpwatch, three of the four beat NDVI.** The leads are 0.056 to 0.072 in mIoU.
 - **Against hand labels on NAIP photos, none does.** Three show no clear difference from NDVI. For the fourth, NDVI is
   better.
-- **So the lead depends on the reference.** On the same pixels, all four leads are clearly smaller against the hand
-  labels.
+- **So the lead depends on the reference.** On the same pixels, all four do clearly worse relative to NDVI against the
+  hand labels than against Kelpwatch.
 
 With coarser features the last point holds for three of the four models.
 
-The rules were committed before any score was read: the [sample](../protocols/hand_labels/plan_random_test_sample.md)
-(ccafd6f), the [comparison rules](../protocols/hand_labels/plan_random_test_sample_comparisons.md) (afefcc2) and the
-[models](../protocols/hand_labels/plan_random_test_sample_models.md) (171c186).
+The [sample](../protocols/hand_labels/plan_random_test_sample.md) (ccafd6f) and the
+[comparison rules](../protocols/hand_labels/plan_random_test_sample_comparisons.md) (afefcc2) were committed before any
+score was read. The [models plan](../protocols/hand_labels/plan_random_test_sample_models.md) (171c186) was committed
+before any of these models was run, but after the baselines and the earlier fine-tuned maps were scored.
 
 ## The data
 
 The sample is 500 cells of 30 m, drawn at random from the middle and far coasts in 2020, 2022 and 2024. One labeler
-marked each on a NAIP photo, without seeing any map.
+marked each on a NAIP photo, without seeing any map. 23 of the cells already had a label from an earlier set and kept
+it, as the plan says.
 
 | Hand label | Cells | Scored as |
 |---|---|---|
@@ -37,7 +39,8 @@ Maps are scored on 10 m pixels:
 | Hand labels, unclear cells ignored | 3,502 | 1,458 | 80 |
 | Both, only pixels clear in each | 3,142 | 747 in Kelpwatch, 1,125 by hand | 78 |
 
-Pixels where Kelpwatch shows canopy under 20% are not scored against Kelpwatch.
+Pixels where Kelpwatch shows some canopy but under 20% are not scored against Kelpwatch. A hand-labeled cell holds 9
+pixels (496 cells), 8 (2 cells) or 10 (2 cells).
 
 ## The maps
 
@@ -64,9 +67,48 @@ mIoU, the mean over seeds. Higher is better.
 | Last year's Kelpwatch | 0.603 | 0.483 | 32% |
 | Kelpwatch itself | | 0.627 | 51% |
 
-The four foundation models and both cutoffs call little kelp that the hand labels do not show: 97 to 100% of the kelp
-they call is kelp by hand. But they miss 42 to 50% of the kelp marked by hand. Kelpwatch, their training reference, misses a
-similar share (49%).
+The four foundation models and both cutoffs call little kelp that the hand labels do not show. With unclear cells
+ignored, 97 to 100% of the kelp they call is kelp by hand. If unclear cells count as none, it is 91 to 95%. But they
+miss 42 to 50% of the kelp marked by hand. Kelpwatch, their training reference, misses a similar share (49%).
+
+In the row "Kelpwatch itself", cells where Kelpwatch shows canopy between 0 and 20% count as none. Without those cells
+(3,142 pixels), Kelpwatch scores 0.753 against the hand labels and finds 66% of the hand-labeled kelp. On the same
+pixels NDVI scores 0.733 and the four foundation models 0.673 to 0.725. No interval was planned for these.
+
+<details>
+<summary>Seed range, kelp F1 and the plain baselines</summary>
+
+mIoU with the lowest and highest seed, and the F1 of the kelp class. Unclear cells are ignored.
+
+| Map | Kelpwatch, mIoU | Kelp F1 | Hand labels, mIoU | Kelp F1 |
+|---|---|---|---|---|
+| OlmoEarth v1.2 Tiny | 0.924 (0.917 to 0.927) | 0.934 | 0.653 (0.643 to 0.659) | 0.711 |
+| OlmoEarth v1.2 Base | 0.918 (0.915 to 0.920) | 0.929 | 0.658 (0.653 to 0.663) | 0.715 |
+| TerraFM Base | 0.908 (0.902 to 0.914) | 0.920 | 0.661 (0.658 to 0.666) | 0.720 |
+| DOFA Base | 0.867 (0.857 to 0.878) | 0.879 | 0.611 (0.590 to 0.631) | 0.659 |
+| ResNet-50 ImageNet | 0.701 (0.644 to 0.738) | 0.678 | 0.535 (0.476 to 0.579) | 0.549 |
+| KD cutoff | 0.890 | 0.904 | 0.660 | 0.717 |
+| NDVI cutoff | 0.852 | 0.867 | 0.674 | 0.735 |
+| Last year's Kelpwatch | 0.603 | 0.530 | 0.483 | 0.473 |
+| Every pixel none | 0.406 | 0.000 | 0.292 | 0.000 |
+| Every pixel kelp | 0.094 | 0.315 | 0.208 | 0.588 |
+
+Kelp F1 against the hand labels under the other two readings of unclear cells:
+
+| Map | Unclear as kelp | Unclear as none |
+|---|---|---|
+| OlmoEarth v1.2 Tiny | 0.518 | 0.695 |
+| OlmoEarth v1.2 Base | 0.526 | 0.696 |
+| TerraFM Base | 0.524 | 0.704 |
+| DOFA Base | 0.480 | 0.644 |
+| ResNet-50 ImageNet | 0.420 | 0.524 |
+| KD cutoff | 0.518 | 0.704 |
+| NDVI cutoff | 0.539 | 0.717 |
+| Last year's Kelpwatch | 0.359 | 0.454 |
+
+No resample had to be drawn again in any comparison.
+
+</details>
 
 ## Lead over NDVI
 
@@ -95,7 +137,7 @@ directly, on the 3,142 pixels clear in both references. The change is the first 
 | DOFA Base | +0.002 | -0.059 | **+0.061** (0.021 to 0.115) |
 | ResNet-50 ImageNet | -0.174 | -0.158 | -0.016 (-0.059 to 0.037) |
 
-One likely reason is that the models learn Kelpwatch's own errors along with the kelp. This run does not test that.
+One possible reason is that the models learn Kelpwatch's own errors along with the kelp. This run does not test that.
 
 <details>
 <summary>At the preset feature size</summary>
@@ -119,6 +161,16 @@ TerraFM Base is the exception. At this size it no longer leads NDVI against Kelp
 
 **Last year's Kelpwatch.** Against Kelpwatch, all nine model maps are better. Against the hand labels, seven are. The
 ResNet-50 and DOFA at its preset size show no clear difference.
+
+| Map minus last year's map, 40 m | Against Kelpwatch | Against the hand labels |
+|---|---|---|
+| OlmoEarth v1.2 Tiny | **+0.320** (0.283 to 0.355) | **+0.171** (0.101 to 0.223) |
+| OlmoEarth v1.2 Base | **+0.314** (0.277 to 0.349) | **+0.175** (0.098 to 0.235) |
+| TerraFM Base | **+0.305** (0.268 to 0.339) | **+0.179** (0.105 to 0.236) |
+| DOFA Base | **+0.264** (0.230 to 0.297) | **+0.128** (0.068 to 0.175) |
+| ResNet-50 ImageNet | **+0.098** (0.052 to 0.154) | +0.052 (0.004 to 0.112) |
+
+The ResNet-50's interval includes zero when unclear cells count as none (-0.001 to 0.095).
 
 **OlmoEarth v1.2 Tiny minus another model, 40 m:**
 
@@ -173,7 +225,7 @@ Scored against Kelpwatch only, on 153,398 pixels from 2016 to 2024. No compariso
 
 The scores above come from our own script, which calls the tool's parts and saves every prediction. As a check, the
 tool's own command (`geo-eval-harness run`) was run on the same data with the same settings. Its mean mIoU over three
-seeds is given first, ours second.
+seeds is given first, ours second. This check was not in the plans. It was added after the scores above were read.
 
 | Run | Training coast | New coasts, Kelpwatch | New coasts, hand labels |
 |---|---|---|---|
@@ -187,9 +239,9 @@ seeds is given first, ours second.
 | TerraFM Base, preset size | 0.882, 0.882 | 0.844, 0.849 | 0.700, 0.698 |
 
 - Twenty of the 24 pairs differ by less than 0.01. The largest gaps are for DOFA Base at 40 m and the ResNet-50, whose
-  seeds also vary most.
+  seeds also vary most against Kelpwatch.
 - The pattern is the same. By the command's scores, OlmoEarth Tiny and Base lead NDVI against Kelpwatch (+0.069 and
-  +0.072) and not against the hand labels (-0.028 and -0.018). These are plain differences with no interval.
+  +0.072) and not against the hand labels (-0.029 and -0.018). These are plain differences with no interval.
 - The two runs do not train the same heads, so this shows that the mean scores agree, not that each pixel does.
 - The command cannot try several learning rates with this head, so each seed used the rate our run kept. It also cannot
   run TerraFM at 40 m.
@@ -200,10 +252,19 @@ seeds is given first, ours second.
 
 - "No clear difference" does not mean equal. The hand labels cover 80 blocks, so a small difference can go unseen.
 - A frozen model with a linear head is not the best each model can do.
-- OlmoEarth Tiny kept the highest learning rate tried (0.01) for all three seeds at 40 m, so a higher one might have
-  done slightly better.
-- The models run made 22 comparisons and the baselines run four. No interval is corrected for that.
-- One labeler marked the cells. Each photo shows one day, and the models read images from three months.
+- OlmoEarth Tiny kept the highest learning rate tried (0.01) for all three seeds at 40 m, and six other seeds kept it
+  too. A higher one might have done slightly better.
+- The models run made 22 comparisons and nine tests of the change, and the baselines run four comparisons. No interval
+  is corrected for that.
+- One labeler marked the cells, and knew the design and the earlier results. Each photo shows one day, and the models
+  read images from three months.
+- The cells come from Kelpwatch's own list of kelp habitat, on two coasts of one channel. The sample is random within
+  that list, not over the whole coast.
+- 111 of the 500 cells are unclear and left out of the main reading. That hides mistakes on thin canopy.
+- The NDVI cutoff was itself set against Kelpwatch.
+- The intervals resample blocks as if neighbours were unrelated, and are approximate. The seeds show the spread from
+  training the head, not from the choice of training data.
+- The tool gives OlmoEarth one fixed date, 15 June, for all three images.
 - DOFA and TerraFM were fed enlarged windows at 40 m, which are smoother than the images they were trained on.
 
 ## Files
